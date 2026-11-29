@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import CandidateDetail from "./candidate-detail";
 import NotesPanel from "./notes-panel";
+import AuthGuard from "../../lib/auth-guard";
 
 // `export const dynamic` is incompatible with cacheComponents; awaiting params inside Suspense renders per request.
 async function CandidateContent({ params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +17,7 @@ async function CandidateContent({ params }: { params: Promise<{ id: string }> })
 
 export default function CandidatePage({ params }: { params: Promise<{ id: string }> }) {
   return (
+    <AuthGuard>
     <main lang="es" className="min-h-screen w-full bg-white px-4 py-8 font-sans text-zinc-900 sm:px-8">
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-sm font-medium text-emerald-800 hover:underline">
@@ -30,5 +32,6 @@ export default function CandidatePage({ params }: { params: Promise<{ id: string
         </Suspense>
       </div>
     </main>
+    </AuthGuard>
   );
 }

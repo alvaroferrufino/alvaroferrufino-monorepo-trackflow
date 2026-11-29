@@ -26,6 +26,18 @@ Set `NEXT_PUBLIC_API_URL` in `.env.local` to the API base URL, without `/records
 Use **Nueva candidatura** in the list to register an application, or **Editar candidatura**
 in the detail view to edit its personal and professional information.
 
+## Authentication
+
+The client stores the access token in browser `localStorage` under
+`trackflow_access_token`. `app/lib/auth.ts` provides token access, logout, and
+`protectedApiFetch`, which adds a Bearer token and clears the session and redirects
+to `/login` on HTTP 401. The login, registration and profile views use the same
+`NEXT_PUBLIC_API_URL` as candidate requests; the configured API must provide both
+authentication and `/records` endpoints and allow the relevant cross-origin requests.
+The client-side guard is not a substitute for authorization on the API.
+
+Run the focused helper checks with `node --test tests/auth-helper.test.mjs`.
+
 The shared form is in `components/forms/candidate-form.tsx`, with strict domain types
 in `app/lib/candidates.ts`. It sends `application/json` to `POST /records` or
 `PUT /records/:id`, preserving the legacy API property names and numeric types.

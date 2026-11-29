@@ -30,8 +30,10 @@ function readJson(route: Route): CandidateInput {
 }
 
 const expectedCv = { name: cvFile.name, type: cvFile.mimeType, size: cvFile.buffer.length, content_base64: cvFile.buffer.toString("base64") };
+const testToken = `e30.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript((token) => window.localStorage.setItem("trackflow_access_token", token), testToken);
   await page.route("**/records**", async (route) => {
     if (route.request().method() !== "GET") {
       await route.fulfill({ status: 500, json: { detail: "Escritura no simulada" } });

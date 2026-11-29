@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getLabel, getStageLabel, getStageValue, STAGE_LABELS, STATUS_LABELS } from "./lib/labels";
 import { Plus } from "lucide-react";
 import CandidateForm from "@/components/forms/candidate-form";
+import AuthGuard from "./lib/auth-guard";
+import { protectedApiFetch } from "./lib/auth";
 
 interface Application {
   id: string;
@@ -72,7 +74,7 @@ function ApplicationList() {
           if (status) url.searchParams.set("status", status);
           if (stage && stage !== "completed") url.searchParams.set("stage", stage);
 
-          const response = await fetch(url, { signal: controller.signal });
+          const response = await protectedApiFetch(url, { signal: controller.signal });
           if (!response.ok) {
             throw new Error(`La petición falló (HTTP ${response.status}).`);
           }
@@ -249,16 +251,19 @@ function ApplicationList() {
 
 export default function Home() {
   return (
+    <AuthGuard>
     <main lang="es" className="min-h-screen w-full bg-white px-4 py-8 font-sans text-zinc-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 border-l-4 border-emerald-700 pl-4">
           <p className="text-lg font-semibold text-emerald-800">TrackFlow</p>
           <h1 className="mt-1 text-2xl font-semibold">Candidaturas</h1>
+          <Link className="mt-2 inline-block text-sm underline" href="/account/profile">Mi perfil</Link>
         </header>
         <Suspense fallback={<Loading />}>
           <ApplicationList />
         </Suspense>
       </div>
     </main>
+    </AuthGuard>
   );
 }

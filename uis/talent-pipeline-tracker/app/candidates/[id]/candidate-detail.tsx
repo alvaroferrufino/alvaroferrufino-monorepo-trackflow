@@ -8,6 +8,7 @@ import CandidateForm from "@/components/forms/candidate-form";
 import { parseCandidate, RECRUITMENT_SOURCE_OPTIONS, WORK_AUTHORIZATION_OPTIONS } from "../../lib/candidates";
 import { COUNTRY_LABELS } from "../../lib/countries";
 import { restoreCandidateExtension } from "../../lib/candidate-storage";
+import { protectedApiFetch } from "../../lib/auth";
 
 type LoadState =
   | { key: string; status: "success"; data: Candidate }
@@ -78,7 +79,7 @@ export default function CandidateDetail({ candidateId }: { candidateId: string }
         if (!baseUrl) {
           throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
         }
-        const response = await fetch(
+        const response = await protectedApiFetch(
           `${baseUrl.replace(/\/$/, "")}/records/${encodeURIComponent(candidateId)}`,
           { signal: controller.signal, cache: "no-store" },
         );
@@ -139,7 +140,7 @@ export default function CandidateDetail({ candidateId }: { candidateId: string }
     try {
       const baseUrl = process.env.NEXT_PUBLIC_API_URL;
       if (!baseUrl) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-      const response = await fetch(
+      const response = await protectedApiFetch(
         `${baseUrl.replace(/\/$/, "")}/records/${encodeURIComponent(candidateId)}`,
         {
           method: "PATCH",
