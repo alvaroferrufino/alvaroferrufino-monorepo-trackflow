@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -16,6 +16,10 @@ from packages.incident_analyzer.exporter import export_metrics
 from packages.incident_analyzer.metrics import calculate_metrics
 from packages.incident_analyzer.parser import parse_incidents
 from services.api.routes.suppliers import router as suppliers_router
+from services.api.routes.auth import router as auth_router
+from services.api.routes.users import router as users_router
+from services.api.routes.profiles import router as profiles_router
+from services.api.auth import get_current_user
 
 
 def allowed_origins() -> list[str]:
@@ -37,6 +41,9 @@ def allowed_origins() -> list[str]:
 
 app = FastAPI(title="TrackFlow API")
 app.include_router(suppliers_router)
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(profiles_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
@@ -50,7 +57,7 @@ MAX_INCIDENT_RESULTS = 100
 
 
 @app.post("/api/incidents/analyze")
-def analyze_incidents(file: UploadFile = File(...)) -> dict:
+def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depends(get_current_user)) -> dict:
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
             status_code=400, detail="El archivo debe tener extensión .csv")
@@ -99,7 +106,8 @@ def analyze_incidents(file: UploadFile = File(...)) -> dict:
 
 
 @app.get("/api/incidents/results/export")
-def export_incidents(analysis_id: str | None = Header(default=None, alias="X-Analysis-ID")) -> Response:
+def export_incidents(analysis_id: str | None = Header(default=None, alias="X-Analysis-ID"),
+                     _current_user: dict = Depends(get_current_user)) -> Response:
     with app.state.incident_results_lock:
         metrics = app.state.incident_results.get(analysis_id)
     if metrics is None:

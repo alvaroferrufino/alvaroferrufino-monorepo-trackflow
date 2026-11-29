@@ -2,11 +2,12 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from tinydb import Query as TinyQuery
 
 from ..database import suppliers_table
 from ..models import RateUpdate, StatusUpdate, Supplier, SupplierCreate
+from ..auth import get_current_user
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
 
@@ -23,7 +24,7 @@ def _find(supplier_id: int):
 
 
 @router.post("", response_model=Supplier, status_code=201)
-def create_supplier(payload: SupplierCreate):
+def create_supplier(payload: SupplierCreate, _current_user: dict = Depends(get_current_user)):
     table = suppliers_table()
     data = payload.model_dump(mode="json")
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -51,7 +52,7 @@ def get_supplier(supplier_id: int):
 
 
 @router.patch("/{supplier_id}/rate", response_model=Supplier)
-def update_rate(supplier_id: int, payload: RateUpdate):
+def update_rate(supplier_id: int, payload: RateUpdate, _current_user: dict = Depends(get_current_user)):
     table = suppliers_table()
     _find(supplier_id)
     table.update({"rate_per_shipment": payload.rate_per_shipment, "updated_at": datetime.now(
@@ -60,7 +61,7 @@ def update_rate(supplier_id: int, payload: RateUpdate):
 
 
 @router.patch("/{supplier_id}/status", response_model=Supplier)
-def update_status(supplier_id: int, payload: StatusUpdate):
+def update_status(supplier_id: int, payload: StatusUpdate, _current_user: dict = Depends(get_current_user)):
     table = suppliers_table()
     _find(supplier_id)
     table.update({"status": payload.status.value, "updated_at": datetime.now(
@@ -69,6 +70,6 @@ def update_status(supplier_id: int, payload: StatusUpdate):
 
 
 @router.delete("/{supplier_id}", status_code=204)
-def delete_supplier(supplier_id: int):
+def delete_supplier(supplier_id: int, _current_user: dict = Depends(get_current_user)):
     _find(supplier_id)
     suppliers_table().remove(doc_ids=[supplier_id])

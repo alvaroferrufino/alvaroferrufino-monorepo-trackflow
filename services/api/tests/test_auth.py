@@ -1,0 +1,127 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+from jose import jwt
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRACKFLOW_AUTH_DB", str(tmp_path / "auth.json"))
+    monkeypatch.setenv("TRACKFLOW_SUPPLIERS_DB",
+                       str(tmp_path / "suppliers.json"))
+    monkeypatch.setenv("TRACKFLOW_SECRET_KEY",
+                       "test-only-secret-key-that-is-long-enough")
+    monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
+    import importlib
+    import services.api.auth_database as auth_database
+    import services.api.auth_service as auth_service
+    import services.api.auth as auth
+    import services.api.routes.auth as auth_routes
+    import services.api.routes.users as users_routes
+    import services.api.routes.profiles as profiles_routes
+    import services.api.main as main
+    importlib.reload(auth_database)
+    importlib.reload(auth_service)
+    importlib.reload(auth)
+    importlib.reload(auth_routes)
+    importlib.reload(users_routes)
+    importlib.reload(profiles_routes)
+    importlib.reload(main)
+    with TestClient(main.app) as test_client:
+        yield test_client
+
+
+def register(client, email="user@example.com", **extra):
+    response = client.post(
+        "/users", json={"email": email, "password": "secret-pass-123", **extra})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def token_for(client, email="user@example.com"):
+    response = client.post(
+        "/auth/login", json={"email": email, "password": "secret-pass-123"})
+    assert response.status_code == 200, response.text
+    return response.json()["access_token"]
+
+
+def test_registration_login_me_profile_crud(client):
+    user = register(client, name="Test User", phone="+1 555", address="LA")
+    assert user["role"] == "user"
+    assert "hashed_password" not in user
+    token = token_for(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(
+        "/auth/me", headers=headers).json()["profile"]["name"] == "Test User"
+    assert client.get(
+        "/profiles/me", headers=headers).json()["phone"] == "+1 555"
+    updated = client.put("/profiles/me", headers=headers,
+                         json={"name": "Updated"})
+    assert updated.json()["name"] == "Updated"
+    assert client.put(f"/users/{user['id']}", headers=headers,
+                      json={"name": "Self updated"}).json()["id"] == user["id"]
+    assert client.delete(
+        f"/users/{user['id']}", headers=headers).status_code == 204
+    assert client.get("/profiles/me", headers=headers).status_code == 401
+
+
+def test_authentication_failures_and_expired_token(client):
+    register(client)
+    assert client.get("/auth/me").status_code == 401
+    assert client.get(
+        "/auth/me", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
+    expired = jwt.encode({"sub": "1", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+                         os.environ["TRACKFLOW_SECRET_KEY"], algorithm="HS256")
+    assert client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+    assert client.post(
+        "/auth/login", json={"email": "user@example.com", "password": "wrong-password"}).status_code == 401
+
+
+def test_user_access_control_and_admin_role_changes(client):
+    first = register(client)
+    register(client, "other@example.com")
+    first_headers = {"Authorization": f"Bearer {token_for(client)}"}
+    assert client.get("/users").status_code == 401
+    assert client.get("/users", headers=first_headers).status_code == 403
+    assert client.get("/users/2", headers=first_headers).status_code == 403
+    assert client.put("/users/2", headers=first_headers,
+                      json={"name": "No"}).status_code == 403
+    assert client.put(f"/users/{first['id']}", headers=first_headers,
+                      json={"role": "admin"}).status_code == 403
+    # Bootstrap an admin directly in TinyDB for admin-only behavior tests.
+    from services.api.auth_service import update_user
+    update_user(first["id"], {"role": "admin"})
+    admin_headers = {"Authorization": f"Bearer {token_for(client)}"}
+    assert client.get("/users", headers=admin_headers).status_code == 200
+    assert client.put("/users/2", headers=admin_headers,
+                      json={"email": "changed@example.com", "role": "manager"}).status_code == 200
+    assert client.delete("/users/2", headers=admin_headers).status_code == 204
+
+
+def test_invalid_role_rejected(client):
+    response = client.put("/users/1", json={"role": "superuser"})
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize("method,path,payload", [
+    ("post", "/suppliers", {"name": "Carrier", "country": "USA", "categories": [
+     "carrier_last_mile"], "rate_per_shipment": 5, "currency": "USD", "status": "active"}),
+    ("patch", "/suppliers/1/rate", {"rate_per_shipment": 6}),
+    ("patch", "/suppliers/1/status", {"status": "suspended"}),
+    ("delete", "/suppliers/1", None),
+    ("post", "/api/incidents/analyze", None),
+    ("get", "/api/incidents/results/export", None),
+])
+def test_six_existing_routes_require_auth(client, method, path, payload):
+    request = getattr(client, method)
+    if method == "post" and path.endswith("analyze"):
+        response = request(
+            path, files={"file": ("test.csv", b"data", "text/csv")})
+    elif payload is not None:
+        response = request(path, json=payload)
+    else:
+        response = request(path)
+    assert response.status_code == 401
