@@ -20,11 +20,11 @@ uv run uvicorn services.api.main:app --host 127.0.0.1 --port 8000
 
 Verificación: ejecutar `uv run pytest services/api/tests`; registrar con `POST /users`, iniciar sesión en `/auth/login` y usar el token como Bearer en una ruta protegida.
 
-Desde la raíz del monorepo, con el entorno Python deseado activado:
+Desde la raíz del monorepo, instala/sincroniza dependencias y arranca la API con `uv`:
 
 ```sh
-python -m pip install -r services/api/requirements.txt
-python -m uvicorn services.api.main:app --host 127.0.0.1 --port 8000
+uv sync
+uv run uvicorn services.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 La documentación interactiva está en `http://127.0.0.1:8000/docs`. CORS admite los orígenes locales `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173` y `http://127.0.0.1:5173`; expone `Content-Disposition` para la descarga desde el navegador.
@@ -57,6 +57,6 @@ Los resultados viven solo en la memoria del proceso: se pierden al reiniciar y n
 ## Pruebas
 
 ```sh
-python -m unittest discover -s services/api/tests -v
-python -m unittest discover -s packages/incident_analyzer/tests -v
+uv run pytest services/api/tests -v
+uv run pytest packages/incident_analyzer/tests -v
 ```

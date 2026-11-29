@@ -102,8 +102,13 @@ def test_user_access_control_and_admin_role_changes(client):
 
 
 def test_invalid_role_rejected(client):
-    response = client.put("/users/1", json={"role": "superuser"})
-    assert response.status_code == 401
+    user = register(client)
+    from services.api.auth_service import update_user
+    update_user(user["id"], {"role": "admin"})
+    headers = {"Authorization": f"Bearer {token_for(client)}"}
+    response = client.put(f"/users/{user['id']}", headers=headers,
+                          json={"role": "superuser"})
+    assert response.status_code == 422
 
 
 @pytest.mark.parametrize("method,path,payload", [
@@ -117,11 +122,20 @@ def test_invalid_role_rejected(client):
 ])
 def test_six_existing_routes_require_auth(client, method, path, payload):
     request = getattr(client, method)
-    if method == "post" and path.endswith("analyze"):
-        response = request(
-            path, files={"file": ("test.csv", b"data", "text/csv")})
-    elif payload is not None:
-        response = request(path, json=payload)
-    else:
-        response = request(path)
-    assert response.status_code == 401
+    user = register(client)
+    from services.api.auth_service import update_user
+    update_user(user["id"], {"role": "admin"})
+    headers = {"Authorization": f"Bearer {token_for(client)}"}
+
+    def call(headers=None):
+        if method == "post" and path.endswith("analyze"):
+            return request(path, headers=headers,
+                           files={"file": ("test.csv", b"data", "text/csv")})
+        if payload is not None:
+            return request(path, headers=headers, json=payload)
+        return request(path, headers=headers)
+
+    assert call().status_code == 401
+    response = call(headers)
+    assert response.status_code != 401
+    assert response.status_code < 500, response.text
