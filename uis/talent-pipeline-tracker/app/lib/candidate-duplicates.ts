@@ -1,3 +1,5 @@
+import { protectedApiFetch } from "./auth";
+
 export async function hasDuplicateEmail(baseUrl: string, email: string, excludedId?: string): Promise<boolean> {
   const normalizedEmail = email.trim().toLowerCase();
   let loaded = 0;
@@ -7,7 +9,7 @@ export async function hasDuplicateEmail(baseUrl: string, email: string, excluded
     const url = new URL(`${baseUrl.replace(/\/$/, "")}/records`);
     url.searchParams.set("page", String(page));
     url.searchParams.set("limit", "100");
-    const response = await fetch(url, { cache: "no-store" });
+    const response = await protectedApiFetch(url, { cache: "no-store" });
     if (!response.ok) throw new Error(`No se pudo comprobar si el email ya existe (HTTP ${response.status}).`);
     const payload: unknown = await response.json();
     if (typeof payload !== "object" || payload === null || !("data" in payload) || !Array.isArray(payload.data) || !("total" in payload) || typeof payload.total !== "number" || !Number.isInteger(payload.total) || payload.total < 0) {

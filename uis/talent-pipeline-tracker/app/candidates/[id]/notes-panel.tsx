@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { protectedApiFetch } from "../../lib/auth";
 
 const DEFAULT_AUTHOR = "Equipo TrackFlow";
 const MAX_AUTHOR_LENGTH = 100;
@@ -59,7 +60,7 @@ function sortNotes(notes: Note[]) {
 }
 
 async function fetchNotes(candidateId: string, signal?: AbortSignal, knownAuthors?: ReadonlyMap<string, string>) {
-  const response = await fetch(notesUrl(candidateId), { signal, cache: "no-store" });
+  const response = await protectedApiFetch(notesUrl(candidateId), { signal, cache: "no-store" });
   if (!response.ok) {
     throw new Error(await readError(response));
   }
@@ -162,7 +163,7 @@ export default function NotesPanel({ candidateId }: { candidateId: string }) {
     setIsSubmitting(true);
     let wasCreated = false;
     try {
-      const response = await fetch(notesUrl(candidateId), {
+      const response = await protectedApiFetch(notesUrl(candidateId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ author: authorValue, content: contentValue }),
@@ -211,7 +212,7 @@ export default function NotesPanel({ candidateId }: { candidateId: string }) {
     setStatusMessage("");
     setDeletingIds((current) => new Set(current).add(note.id));
     try {
-      const response = await fetch(notesUrl(candidateId, note.id), { method: "DELETE" });
+      const response = await protectedApiFetch(notesUrl(candidateId, note.id), { method: "DELETE" });
       // 404 means the note no longer exists, which is the desired end state.
       if (!response.ok && response.status !== 404) {
         throw new Error(await readError(response));
