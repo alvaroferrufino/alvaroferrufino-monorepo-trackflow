@@ -1,0 +1,222 @@
+{
+  "suppliers": {
+    "1": {
+      "name": "UPS Ground",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 7.45,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "West Coast",
+      "contact_email": "business@ups.com",
+      "notes": "Carrier principal para entregas locales en Los Ángeles y alrededores.",
+      "updated_at": "2026-11-29T08:26:01.340014+00:00"
+    },
+    "2": {
+      "name": "FedEx Ground",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 7.9,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "Continental USA",
+      "contact_email": "business.solutions@fedex.com",
+      "updated_at": "2026-11-29T08:26:01.353408+00:00"
+    },
+    "3": {
+      "name": "DHL Express USA",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile",
+        "carrier_international"
+      ],
+      "rate_per_shipment": 14.2,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "Continental USA + International",
+      "contact_email": "business.us@dhl.com",
+      "notes": "Usado para envíos urgentes y exportaciones a Europa.",
+      "updated_at": "2026-11-29T08:26:01.354526+00:00"
+    },
+    "4": {
+      "name": "OnTrac",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 6.1,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "West Coast",
+      "contact_email": "solutions@ontrac.com",
+      "notes": "Carrier regional. Mejor tarifa en la zona de Los Ángeles.",
+      "updated_at": "2026-11-29T08:26:01.355409+00:00"
+    },
+    "5": {
+      "name": "Laser Ship",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 5.8,
+      "currency": "USD",
+      "status": "suspended",
+      "service_zone": "East Coast",
+      "contact_email": "business@lasership.com",
+      "notes": "Suspendido. Tasa de incidencias superior al 8% en Q3.",
+      "updated_at": "2026-11-29T08:26:01.356082+00:00"
+    },
+    "6": {
+      "name": "PackSource LA",
+      "country": "USA",
+      "categories": [
+        "packaging_materials"
+      ],
+      "rate_per_shipment": 0.42,
+      "currency": "USD",
+      "status": "active",
+      "contact_email": "orders@packsource.com",
+      "notes": "Cajas, relleno y precinto para el almacén de Los Ángeles.",
+      "updated_at": "2026-11-29T08:26:01.357034+00:00"
+    },
+    "7": {
+      "name": "CleanTeam West",
+      "country": "USA",
+      "categories": [
+        "cleaning_and_facilities"
+      ],
+      "rate_per_shipment": 1800.0,
+      "currency": "USD",
+      "status": "active",
+      "contact_email": "accounts@cleanteamwest.com",
+      "notes": "Tarifa mensual por servicio de limpieza del almacén de LA.",
+      "updated_at": "2026-11-29T08:26:01.358023+00:00"
+    },
+    "8": {
+      "name": "MRW España",
+      "country": "Spain",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 4.9,
+      "currency": "EUR",
+      "status": "active",
+      "service_zone": "Península Ibérica",
+      "contact_email": "clientes.empresa@mrw.es",
+      "notes": "Carrier principal para entregas en España. Contrato negociado por volumen.",
+      "updated_at": "2026-11-29T08:38:49.269354+00:00"
+    },
+    "9": {
+      "name": "SEUR",
+      "country": "Spain",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 5.2,
+      "currency": "EUR",
+      "status": "active",
+      "service_zone": "Península Ibérica + Baleares",
+      "contact_email": "grandes.cuentas@seur.com",
+      "updated_at": "2026-11-29T08:26:01.361391+00:00"
+    },
+    "10": {
+      "name": "DHL Express España",
+      "country": "Spain",
+      "categories": [
+        "carrier_last_mile",
+        "carrier_international"
+      ],
+      "rate_per_shipment": 12.8,
+      "currency": "EUR",
+      "status": "active",
+      "service_zone": "España + Internacional",
+      "contact_email": "business.es@dhl.com",
+      "notes": "Envíos urgentes y exportaciones desde Zaragoza.",
+      "updated_at": "2026-11-29T08:26:01.363328+00:00"
+    },
+    "11": {
+      "name": "Nacex",
+      "country": "Spain",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 4.6,
+      "currency": "EUR",
+      "status": "active",
+      "service_zone": "Aragón y zona norte",
+      "contact_email": "empresas@nacex.es",
+      "notes": "Carrier regional con buena cobertura en Aragón.",
+      "updated_at": "2026-11-29T08:26:01.364872+00:00"
+    },
+    "12": {
+      "name": "Logística Inversa Iberia",
+      "country": "Spain",
+      "categories": [
+        "reverse_logistics"
+      ],
+      "rate_per_shipment": 6.3,
+      "currency": "EUR",
+      "status": "active",
+      "contact_email": "operaciones@liiberia.es",
+      "notes": "Gestión de devoluciones para el almacén de Zaragoza.",
+      "updated_at": "2026-11-29T08:26:01.365928+00:00"
+    },
+    "13": {
+      "name": "Embalajes Zaragoza S.L.",
+      "country": "Spain",
+      "categories": [
+        "packaging_materials"
+      ],
+      "rate_per_shipment": 0.28,
+      "currency": "EUR",
+      "status": "active",
+      "contact_email": "pedidos@embalajeszgz.es",
+      "updated_at": "2026-11-29T08:26:01.367051+00:00"
+    },
+    "14": {
+      "name": "SAP WM Cloud",
+      "country": "USA",
+      "categories": [
+        "it_and_wms_software"
+      ],
+      "rate_per_shipment": 2200.0,
+      "currency": "USD",
+      "status": "suspended",
+      "contact_email": "enterprise@sap.com",
+      "notes": "Suspendido. Andrés está evaluando alternativas más ligeras para el almacén de LA.",
+      "updated_at": "2026-11-29T08:26:01.368132+00:00"
+    },
+    "15": {
+      "name": "ReturnBear",
+      "country": "USA",
+      "categories": [
+        "reverse_logistics"
+      ],
+      "rate_per_shipment": 4.15,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "West Coast",
+      "contact_email": "partnerships@returnbear.com",
+      "notes": "Gestión de devoluciones para clientes de Los Ángeles.",
+      "updated_at": "2026-11-29T08:26:01.369190+00:00"
+    },
+    "16": {
+      "name": "Transportes pepe",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 10.0,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": "California",
+      "contact_email": "pepe@transporte.es",
+      "notes": null,
+      "updated_at": "2026-11-29T08:41:32.302636+00:00"
+    }
+  }
+}

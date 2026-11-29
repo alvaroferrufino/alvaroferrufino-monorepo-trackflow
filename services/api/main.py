@@ -15,6 +15,7 @@ from fastapi.responses import Response
 from packages.incident_analyzer.exporter import export_metrics
 from packages.incident_analyzer.metrics import calculate_metrics
 from packages.incident_analyzer.parser import parse_incidents
+from services.api.routes.suppliers import router as suppliers_router
 
 
 def allowed_origins() -> list[str]:
@@ -35,10 +36,11 @@ def allowed_origins() -> list[str]:
 
 
 app = FastAPI(title="TrackFlow API")
+app.include_router(suppliers_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )

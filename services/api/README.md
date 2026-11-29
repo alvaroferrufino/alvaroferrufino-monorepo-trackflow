@@ -23,6 +23,15 @@ curl -F 'file=@scripts/incidents-TRACKFLOW.csv' http://127.0.0.1:8000/api/incide
 
 La respuesta contiene `analysis_id`, `summary` (`total`, `valid`, `invalid`), `errors`, `categories`, `statuses` y `closed_satisfaction_average`. La media es un número JSON o `null` si no hay casos cerrados puntuados. Cada análisis correcto tiene un identificador aleatorio propio; una solicitud inválida no altera los análisis anteriores.
 
+## Directorio de proveedores
+
+La API mantiene el dominio existente de análisis de incidencias e incorpora un directorio CRUD respaldado por TinyDB en disco (`services/api/data/suppliers.json`). La ruta se puede cambiar con `TRACKFLOW_SUPPLIERS_DB`. Las altas validan país/moneda, categorías y tarifa positiva; `updated_at` lo genera el servidor.
+
+Endpoints: `POST /suppliers`, `GET /suppliers` (filtros opcionales `country` y `category`), `GET /suppliers/{id}`, `PATCH /suppliers/{id}/rate`, `PATCH /suppliers/{id}/status` y `DELETE /suppliers/{id}`.
+
+Para cargar los 15 proveedores de `Hito 7/trackflow-BRIEFING-hito-7.md` de forma idempotente, ejecuta `uv run seed`. Solo añade registros ausentes (identidad por nombre y país) y muestra el total añadido; no sobrescribe los existentes.
+
+Instalación desde la raíz: `uv sync`. Pruebas: `uv run pytest services/api/tests`.
 `GET /api/incidents/results/export` descarga el análisis indicado en la cabecera `X-Analysis-ID` como `text/csv` con `Content-Disposition: attachment; filename="results.csv"`. Si falta el identificador, es desconocido o su resultado ya no está disponible, devuelve 404 con `detail`. El formato es el mismo que el de la CLI.
 
 Los resultados viven solo en la memoria del proceso: se pierden al reiniciar y no se comparten entre workers o réplicas. Se conservan como máximo 100 análisis; al superar el límite se elimina el más antiguo. Usar un único worker para esta fase; se necesita persistencia compartida antes de escalar. El identificador permite descargar el resultado y debe tratarse como secreto; no sustituye la autenticación. Las cargas se procesan en un directorio temporal que se elimina al terminar; no se conservan los CSV originales.
