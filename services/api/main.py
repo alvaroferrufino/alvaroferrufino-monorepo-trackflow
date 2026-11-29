@@ -90,7 +90,7 @@ def analyze_incidents(file: UploadFile = File(...)) -> dict:
         "categories": metrics.categories,
         "statuses": metrics.statuses,
         "closed_satisfaction_average": (
-            float(metrics.closed_satisfaction_average)
+            round(float(metrics.closed_satisfaction_average), 2)
             if metrics.closed_satisfaction_average is not None else None
         ),
     }

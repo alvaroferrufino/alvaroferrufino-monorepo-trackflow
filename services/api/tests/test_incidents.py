@@ -14,7 +14,7 @@ from packages.incident_analyzer.parser import parse_incidents
 from services.api.main import allowed_origins, app
 
 ROOT = Path(__file__).resolve().parents[3]
-SAMPLE = ROOT / "scripts/incidents-TRACKFLOW.csv"
+SAMPLE = ROOT / "scripts/incidents-trackflow.csv"
 
 
 class IncidentsApiTests(unittest.TestCase):
@@ -51,11 +51,11 @@ class IncidentsApiTests(unittest.TestCase):
         data = response.json()
         metrics = calculate_metrics(parse_incidents(SAMPLE))
         self.assertEqual(data["summary"], {
-                         "total": 100, "valid": 90, "invalid": 10})
+                         "total": 100, "valid": 95, "invalid": 5})
         self.assertEqual(data["errors"], metrics.errors)
         self.assertEqual(data["categories"], metrics.categories)
         self.assertEqual(data["statuses"], metrics.statuses)
-        self.assertEqual(data["closed_satisfaction_average"], 4.0)
+        self.assertEqual(data["closed_satisfaction_average"], 3.06)
         exported = self.client.get(
             "/api/incidents/results/export", headers={"X-Analysis-ID": data["analysis_id"]}
         )
@@ -101,8 +101,9 @@ class IncidentsApiTests(unittest.TestCase):
         output = io.StringIO(newline="")
         writer = csv.writer(output)
         writer.writerow(header)
-        writer.writerow(["TF-NEW", "2026-01-01", "zaragoza",
-                        "MRW", "b2c", "devolucion", "abierto", "", ""])
+        writer.writerow(["TRF-000101", "2024-02-01", "US", "B2C",
+                         "TRACKING101", "UPS", "DAMAGE", "Test description",
+                         "OPEN", "test@example.invalid", ""])
         response = self.upload(output.getvalue().encode())
         self.assertEqual(response.json()["summary"], {
                          "total": 1, "valid": 1, "invalid": 0})
@@ -151,8 +152,8 @@ class IncidentsApiTests(unittest.TestCase):
         second_client = TestClient(app)
         self.addCleanup(second_client.close)
         csv_content = (
-            "incident_id,created_at,warehouse,carrier,customer_type,category,status,satisfaction_score,description\n"
-            "TF-2,2026-01-01,zaragoza,MRW,b2c,devolucion,abierto,,\n"
+            "incident_id,date,country,customer_type,tracking_number,carrier,category,description,status,customer_email,satisfaction_score\n"
+            "TRF-000102,2024-02-01,US,B2C,TRACKING102,UPS,DAMAGE,Description test,OPEN,test@example.invalid,\n"
         ).encode()
         second_response = second_client.post(
             "/api/incidents/analyze", files={"file": ("incidents.csv", csv_content, "text/csv")}
@@ -167,7 +168,7 @@ class IncidentsApiTests(unittest.TestCase):
             "/api/incidents/results/export", headers={"X-Analysis-ID": second["analysis_id"]}
         )
         self.assertEqual(dict(csv.reader(io.StringIO(first_export.text)))[
-                         "valid_total"], "90")
+                         "valid_total"], "95")
         self.assertEqual(dict(csv.reader(io.StringIO(second_export.text)))[
                          "valid_total"], "1")
         self.assertEqual(self.client.get(
@@ -178,16 +179,15 @@ class IncidentsApiTests(unittest.TestCase):
 
     def test_truncated_records_are_reported_by_api(self):
         csv_content = (
-            "incident_id,created_at,warehouse,carrier,customer_type,category,status,satisfaction_score,description\n"
-            "TF-1,2026-01-01,zaragoza,MRW,b2c,devolucion\n"
-            "TF-2,2026-01-01,zaragoza,MRW,b2c,devolucion,cerrado,5,Recogida\n"
+            "incident_id,date,country,customer_type,tracking_number,carrier,category,description,status,customer_email,satisfaction_score\n"
+            "TRF-000103,2024-02-01,US,B2C,TRACKING103,UPS,DAMAGE,\n"
+            "TRF-000104,2024-02-01,US,B2C,TRACKING104,UPS,DAMAGE,Description test,OPEN,test@example.invalid,\n"
         ).encode()
         response = self.upload(csv_content)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["summary"], {
                          "total": 2, "valid": 1, "invalid": 1})
-        self.assertEqual(response.json()["errors"]
-                         ["missing_required_field"], 1)
+        self.assertEqual(response.json()["errors"]["invalid_description"], 1)
 
     def test_cors_preflight_allows_analysis_id_header(self):
         response = self.client.options(

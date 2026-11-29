@@ -1,34 +1,36 @@
 """Incident schema and validation vocabulary."""
 
 from dataclasses import dataclass
-from datetime import datetime
 from decimal import Decimal
 
 COLUMNS = (
-    "incident_id", "created_at", "warehouse", "carrier", "customer_type",
-    "category", "status", "satisfaction_score", "description",
+    "incident_id", "date", "country", "customer_type", "tracking_number",
+    "carrier", "category", "description", "status", "customer_email",
+    "satisfaction_score",
 )
-REQUIRED_FIELDS = (
-    "incident_id", "created_at", "warehouse", "customer_type", "category", "status",
-)
-WAREHOUSES = ("los_angeles", "zaragoza")
-CUSTOMER_TYPES = ("b2b", "b2c")
+CUSTOMER_TYPES = ("B2B", "B2C")
+CARRIERS_BY_COUNTRY = {
+    "US": ("UPS", "FEDEX", "DHL_US"),
+    "ES": ("MRW", "SEUR", "DHL_ES", "LOCAL_ES"),
+}
 CATEGORIES = (
-    "entrega_fallida", "paquete_perdido", "direccion_incorrecta", "devolucion",
-    "inventario_stock", "consulta_seguimiento",
+    "LOST_PARCEL", "DELAYED_DELIVERY", "WRONG_ADDRESS", "RETURN_REQUEST", "DAMAGE",
 )
-STATUSES = ("abierto", "cerrado", "descartado")
+STATUSES = ("OPEN", "CLOSED", "DISCARDED")
 ERROR_TYPES = (
-    "missing_required_field", "invalid_date_format", "invalid_warehouse_or_type",
-    "invalid_category", "invalid_status", "invalid_satisfaction_score",
+    "invalid_tracking_number", "carrier_country_mismatch", "invalid_category",
+    "invalid_email", "closed_without_score", "invalid_satisfaction_score",
+    "invalid_country", "invalid_customer_type", "invalid_description",
+    "invalid_incident_id", "invalid_date",
 )
 
 
 @dataclass(frozen=True)
 class Incident:
     incident_id: str
-    created_at: datetime
-    warehouse: str
+    date: str
+    country: str
+    tracking_number: str
     carrier: str
     customer_type: str
     category: str

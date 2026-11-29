@@ -6,70 +6,51 @@ from pathlib import Path
 from packages.incident_analyzer.parser import parse_incidents
 from packages.incident_analyzer.schema import COLUMNS
 
+ROOT = Path(__file__).resolve().parents[3]
+
 
 class ParserTests(unittest.TestCase):
-    def test_validation_counts_multiple_errors_once_per_type(self):
-        valid = ["TF-1", "2026-01-01", "zaragoza", "MRW",
-                 "b2c", "devolucion", "cerrado", "5", "Recogida"]
-        invalid = ["", "2026-02-30", "paris", "",
-                   "otra", "otra", "otro", "NaN", ""]
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "incidents.csv"
-            with path.open("w", encoding="utf-8", newline="") as csv_file:
-                writer = csv.writer(csv_file)
-                writer.writerow(COLUMNS)
-                writer.writerows([valid, invalid])
-            parsed = parse_incidents(path)
-        self.assertEqual(len(parsed.incidents), 1)
-        self.assertEqual(parsed.invalid_rows, 1)
-        self.assertTrue(all(count == 1 for count in parsed.errors.values()))
+    def test_briefing_dataset_exact_header_and_private_email(self):
+        path = ROOT / "scripts/incidents-trackflow.csv"
+        with path.open(encoding="utf-8", newline="") as f:
+            self.assertEqual(next(csv.reader(f)), list(COLUMNS))
+        parsed = parse_incidents(path)
+        self.assertEqual((len(parsed.incidents), parsed.invalid_rows), (95, 5))
+        self.assertFalse(any(hasattr(incident, "customer_email")
+                         for incident in parsed.incidents))
+        self.assertEqual(parsed.errors["invalid_tracking_number"], 1)
+        self.assertEqual(parsed.errors["carrier_country_mismatch"], 1)
+        self.assertEqual(parsed.errors["invalid_category"], 1)
+        self.assertEqual(parsed.errors["invalid_email"], 1)
+        self.assertEqual(parsed.errors["closed_without_score"], 1)
 
-    def test_score_boundaries_and_date_formats(self):
-        base = ["TF-1", "2026-01-01T10:00:00Z", "zaragoza",
-                "", "b2c", "devolucion", "cerrado", "", ""]
+    def test_wrong_header_fails(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "incidents.csv"
-            with path.open("w", encoding="utf-8", newline="") as csv_file:
-                writer = csv.writer(csv_file)
-                writer.writerow(COLUMNS)
-                for score in ("", "1", "5", "1.5", "0.99", "5.01", "Infinity", "texto"):
-                    row = base.copy()
-                    row[7] = score
-                    writer.writerow(row)
-            parsed = parse_incidents(path)
-        self.assertEqual(len(parsed.incidents), 4)
-        self.assertEqual(parsed.invalid_rows, 4)
-        self.assertEqual(parsed.errors["invalid_satisfaction_score"], 4)
-
-    def test_truncated_rows_are_counted_and_processing_continues(self):
-        valid = ["TF-1", "2026-01-01", "zaragoza", "MRW",
-                 "b2c", "devolucion", "cerrado", "5", "Recogida"]
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "incidents.csv"
-            with path.open("w", encoding="utf-8", newline="") as csv_file:
-                writer = csv.writer(csv_file)
-                writer.writerow(COLUMNS)
-                writer.writerows(
-                    [valid[:6], valid[:8], valid, ["TF-2", "bad-date"]])
-            parsed = parse_incidents(path)
-        self.assertEqual(len(parsed.incidents), 1)
-        self.assertEqual(parsed.invalid_rows, 3)
-        self.assertEqual(parsed.errors["missing_required_field"], 3)
-        self.assertEqual(parsed.errors["invalid_date_format"], 1)
-
-    def test_bad_header_and_extra_columns_fail_explicitly(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "incidents.csv"
-            with path.open("w", encoding="utf-8", newline="") as csv_file:
-                csv.writer(csv_file).writerow(reversed(COLUMNS))
+            path = Path(directory) / "wrong.csv"
+            path.write_text("incident_id,date\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 parse_incidents(path)
-            with path.open("w", encoding="utf-8", newline="") as csv_file:
-                writer = csv.writer(csv_file)
+
+    def test_required_rules_and_integer_scores(self):
+        valid = ["TRF-100001", "2024-02-01", "US", "B2C", "TRACKING1",
+                 "UPS", "DAMAGE", "A damaged item reported", "CLOSED", "masked@invalid", "5"]
+        rows = [valid.copy() for _ in range(4)]
+        rows[0][4] = "SHORT"
+        rows[1][5] = "MRW"
+        rows[2][6] = "UNKNOWN"
+        rows[3][10] = "2.5"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.csv"
+            with path.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.writer(f)
                 writer.writerow(COLUMNS)
-                writer.writerow(["TF-1"] * (len(COLUMNS) + 1))
-            with self.assertRaises(ValueError):
-                parse_incidents(path)
+                writer.writerows(rows)
+            parsed = parse_incidents(path)
+        self.assertEqual((len(parsed.incidents), parsed.invalid_rows), (0, 4))
+        self.assertEqual(parsed.errors["invalid_tracking_number"], 1)
+        self.assertEqual(parsed.errors["carrier_country_mismatch"], 1)
+        self.assertEqual(parsed.errors["invalid_category"], 1)
+        self.assertEqual(parsed.errors["invalid_satisfaction_score"], 1)
 
 
 if __name__ == "__main__":
