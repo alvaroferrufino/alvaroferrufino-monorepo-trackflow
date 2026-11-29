@@ -51,7 +51,7 @@ export default function ProfilePage() {
   }
 
   return <AuthGuard><main className="mx-auto w-full max-w-xl px-6 py-12">
-    <header className="mb-6 flex items-center justify-between"><h1 className="text-3xl font-semibold">Mi perfil</h1><div className="flex items-center gap-3"><Link className="underline" href="/">Volver al inicio</Link><button onClick={logout} className="rounded border px-4 py-2">Cerrar sesión</button></div></header>
+    <header className="mb-6 flex items-center justify-between"><h1 className="text-3xl font-semibold">Mi perfil</h1><div className="flex items-center gap-3"><Link className="underline" href="/">Volver al inicio</Link><Link className="rounded border px-4 py-2" href="/account/change-password">Cambiar contraseña</Link><button onClick={logout} className="rounded border px-4 py-2">Cerrar sesión</button></div></header>
     {loading ? <p role="status">Cargando perfil…</p> : error && !user ? <p role="alert" className="text-red-700">{error}</p> : user && <>
       <p className="mb-6"><span className="font-medium">Email:</span> {user.email}</p>
       <form onSubmit={submit} className="space-y-4">
