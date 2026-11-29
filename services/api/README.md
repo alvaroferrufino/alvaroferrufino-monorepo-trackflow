@@ -60,3 +60,5 @@ Los resultados viven solo en la memoria del proceso: se pierden al reiniciar y n
 uv run pytest services/api/tests -v
 uv run pytest packages/incident_analyzer/tests -v
 ```
+
+AUTH-01 verified with uv run pytest.
