@@ -9,13 +9,36 @@ from fastapi.testclient import TestClient
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("TRACKFLOW_SUPPLIERS_DB",
                        str(tmp_path / "suppliers.json"))
+    monkeypatch.setenv("TRACKFLOW_SECRET_KEY",
+                       "test-only-secret-key-that-is-long-enough")
+    monkeypatch.setenv("TRACKFLOW_AUTH_DB", str(tmp_path / "auth.json"))
     import services.api.database as database
     import services.api.routes.suppliers as suppliers
     import services.api.main as main
+    import services.api.auth_database as auth_database
+    import services.api.auth_service as auth_service
+    import services.api.auth as auth
+    import services.api.routes.auth as auth_routes
+    import services.api.routes.users as users_routes
+    import services.api.routes.profiles as profiles_routes
     importlib.reload(database)
     importlib.reload(suppliers)
+    importlib.reload(auth_database)
+    importlib.reload(auth_service)
+    importlib.reload(auth)
+    importlib.reload(auth_routes)
+    importlib.reload(users_routes)
+    importlib.reload(profiles_routes)
     importlib.reload(main)
+    from services.api.auth_service import create_user
+    from services.api.auth_models import UserRole
+    from services.api.auth import create_access_token
+    user = create_user("supplier-test@example.com",
+                       "secret-pass-123", UserRole.USER)
+    doc_id = user["id"]
     with TestClient(main.app) as test_client:
+        test_client.headers.update(
+            {"Authorization": f"Bearer {create_access_token(doc_id)}"})
         yield test_client
 
 

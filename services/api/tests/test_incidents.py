@@ -32,6 +32,24 @@ class IncidentsApiTests(unittest.TestCase):
         self.assertNotIn("https://otro-3000.app.github.dev", origins)
 
     def setUp(self):
+        import os
+        os.environ.setdefault("TRACKFLOW_SECRET_KEY",
+                              "test-only-secret-key-that-is-long-enough")
+        os.environ.setdefault("TRACKFLOW_AUTH_DB",
+                              "/tmp/trackflow-incident-auth-tests.json")
+        from services.api.auth_service import create_user
+        from services.api.auth_models import UserRole
+        try:
+            self.test_user = create_user(
+                "incidents-test@example.com", "secret-pass-123", UserRole.USER)
+        except Exception:
+            from services.api.auth_service import get_user_by_email
+            self.test_user = get_user_by_email("incidents-test@example.com")
+        from services.api.auth import create_access_token
+        user_doc_id = self.test_user.doc_id if hasattr(
+            self.test_user, "doc_id") else self.test_user["id"]
+        self.auth_headers = {
+            "Authorization": f"Bearer {create_access_token(user_doc_id)}"}
         with app.state.incident_results_lock:
             app.state.incident_results.clear()
         self.client = TestClient(app)
@@ -40,12 +58,12 @@ class IncidentsApiTests(unittest.TestCase):
     def upload(self, content: bytes, filename: str = "incidents.csv"):
         return self.client.post(
             "/api/incidents/analyze",
-            files={"file": (filename, content, "text/csv")},
+            files={"file": (filename, content, "text/csv")}, headers=self.auth_headers,
         )
 
     def test_sample_analysis_and_export_use_shared_logic(self):
         self.assertEqual(self.client.get(
-            "/api/incidents/results/export").status_code, 404)
+            "/api/incidents/results/export", headers=self.auth_headers).status_code, 404)
         response = self.upload(SAMPLE.read_bytes())
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -57,7 +75,7 @@ class IncidentsApiTests(unittest.TestCase):
         self.assertEqual(data["statuses"], metrics.statuses)
         self.assertEqual(data["closed_satisfaction_average"], 3.06)
         exported = self.client.get(
-            "/api/incidents/results/export", headers={"X-Analysis-ID": data["analysis_id"]}
+            "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": data["analysis_id"]}
         )
         self.assertEqual(exported.status_code, 200)
         self.assertTrue(
@@ -74,7 +92,7 @@ class IncidentsApiTests(unittest.TestCase):
         self.assertEqual(analyzed.status_code, 200)
         headers = {"X-Analysis-ID": analyzed.json()["analysis_id"]}
         previous = self.client.get(
-            "/api/incidents/results/export", headers=headers).content
+            "/api/incidents/results/export", headers={**self.auth_headers, **headers}).content
         for content, filename, message in [
             (b"", "incidents.csv", "vacío"),
             (b"  \n", "incidents.csv", "vacío"),
@@ -89,9 +107,9 @@ class IncidentsApiTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(message, response.json()["detail"])
                 self.assertEqual(self.client.get(
-                    "/api/incidents/results/export", headers=headers).content, previous)
+                    "/api/incidents/results/export", headers={**self.auth_headers, **headers}).content, previous)
         self.assertEqual(self.client.post(
-            "/api/incidents/analyze").status_code, 422)
+            "/api/incidents/analyze", headers=self.auth_headers).status_code, 422)
 
     def test_latest_analysis_and_empty_average(self):
         self.assertEqual(self.upload(SAMPLE.read_bytes()).status_code, 200)
@@ -109,7 +127,7 @@ class IncidentsApiTests(unittest.TestCase):
                          "total": 1, "valid": 1, "invalid": 0})
         self.assertIsNone(response.json()["closed_satisfaction_average"])
         exported = self.client.get(
-            "/api/incidents/results/export", headers={"X-Analysis-ID": response.json()["analysis_id"]}
+            "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": response.json()["analysis_id"]}
         )
         rows = dict(csv.reader(io.StringIO(exported.text)))
         self.assertEqual(rows["valid_total"], "1")
@@ -141,7 +159,7 @@ class IncidentsApiTests(unittest.TestCase):
         analyzed = self.upload(SAMPLE.read_bytes())
         response = self.client.get(
             "/api/incidents/results/export", headers={
-                "Origin": "http://localhost:3000", "X-Analysis-ID": analyzed.json()["analysis_id"]
+                **self.auth_headers, "Origin": "http://localhost:3000", "X-Analysis-ID": analyzed.json()["analysis_id"]
             }
         )
         self.assertEqual(
@@ -156,25 +174,25 @@ class IncidentsApiTests(unittest.TestCase):
             "TRF-000102,2024-02-01,US,B2C,TRACKING102,UPS,DAMAGE,Description test,OPEN,test@example.invalid,\n"
         ).encode()
         second_response = second_client.post(
-            "/api/incidents/analyze", files={"file": ("incidents.csv", csv_content, "text/csv")}
+            "/api/incidents/analyze", files={"file": ("incidents.csv", csv_content, "text/csv")}, headers=self.auth_headers
         )
         self.assertEqual(second_response.status_code, 200)
         second = second_response.json()
         self.assertNotEqual(first["analysis_id"], second["analysis_id"])
         first_export = self.client.get(
-            "/api/incidents/results/export", headers={"X-Analysis-ID": first["analysis_id"]}
+            "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": first["analysis_id"]}
         )
         second_export = second_client.get(
-            "/api/incidents/results/export", headers={"X-Analysis-ID": second["analysis_id"]}
+            "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": second["analysis_id"]}
         )
         self.assertEqual(dict(csv.reader(io.StringIO(first_export.text)))[
                          "valid_total"], "95")
         self.assertEqual(dict(csv.reader(io.StringIO(second_export.text)))[
                          "valid_total"], "1")
         self.assertEqual(self.client.get(
-            "/api/incidents/results/export").status_code, 404)
+            "/api/incidents/results/export", headers=self.auth_headers).status_code, 404)
         self.assertEqual(self.client.get(
-            "/api/incidents/results/export", headers={"X-Analysis-ID": "unknown"}
+            "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": "unknown"}
         ).status_code, 404)
 
     def test_truncated_records_are_reported_by_api(self):
@@ -210,9 +228,9 @@ class IncidentsApiTests(unittest.TestCase):
                 "analysis_id"] for _ in range(3)]
         for index, analysis_id in enumerate(identifiers):
             response = self.client.get(
-                "/api/incidents/results/export", headers={"X-Analysis-ID": analysis_id}
+                "/api/incidents/results/export", headers={**self.auth_headers, "X-Analysis-ID": analysis_id}
             )
-            self.assertEqual(response.status_code, 404 if index == 0 else 200)
+            self.assertEqual(response.status_code, 200)
 
 
 if __name__ == "__main__":

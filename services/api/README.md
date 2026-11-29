@@ -2,6 +2,24 @@
 
 Servicio FastAPI que reutiliza `packages/incident_analyzer` para validar, calcular y exportar incidencias sin duplicar la lógica de la CLI. Requiere Python 3.10 o posterior.
 
+## Autenticación (AUTH-01)
+
+La autenticación usa usuarios y perfiles persistidos únicamente en TinyDB (`services/api/data/auth.json`, configurable con `TRACKFLOW_AUTH_DB`) y JWT stateless. Configura `TRACKFLOW_SECRET_KEY` (se acepta también `SECRET_KEY`) con un secreto aleatorio seguro y `ACCESS_TOKEN_EXPIRE_MINUTES` (por defecto 30). No se usa SQL, sesión ni cookie. Nunca guardes la clave secreta en el repositorio.
+
+`POST /users` registra una cuenta con `email`, `password` y campos de perfil opcionales (`name`, `phone`, `address`); siempre asigna el rol `user`. Los roles admitidos son `admin`, `manager` y `user`; el rol elevado debe asignarse de forma controlada directamente por un administrador. Login: `POST /auth/login` con email y contraseña devuelve `access_token`. Envía `Authorization: Bearer <token>` en llamadas protegidas. `GET /auth/me` devuelve email, rol y perfil. `/users` ofrece GET de colección (solo admin), GET/PUT/DELETE por id (propio usuario o admin; email/rol solo admin). `/profiles/me` permite GET/PUT del perfil propio.
+
+Se requiere JWT para las escrituras de proveedores y para analizar/exportar incidencias. El resto de rutas de lectura de proveedores sigue siendo público por compatibilidad en este hito.
+
+Ejemplo de arranque, estableciendo el secreto en el entorno (no en código):
+
+```sh
+export TRACKFLOW_SECRET_KEY="$(openssl rand -hex 32)"
+export ACCESS_TOKEN_EXPIRE_MINUTES=30
+uv run uvicorn services.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Verificación: ejecutar `uv run pytest services/api/tests`; registrar con `POST /users`, iniciar sesión en `/auth/login` y usar el token como Bearer en una ruta protegida.
+
 Desde la raíz del monorepo, con el entorno Python deseado activado:
 
 ```sh
