@@ -2,8 +2,9 @@
 
 ## 1. Estado Actual del Proyecto
 
-- **Rama activa:** `feat/incident-analyzer`.
-- **Hito en curso:** Revisión previa al commit de las fases 1 y 2 del Analizador de Incidencias de TrackFlow.
+- **AUTH-02 en curso:** recuperado el trabajo de autenticación del tracker desde el commit `dc9ecaf` a la rama `feature/auth-frontend`, sin crear un commit nuevo. El helper conserva el token en `localStorage`, añade Bearer y limpia la sesión ante HTTP 401; faltan validar los flujos completos y la compatibilidad de las API configuradas.
+- **Rama activa:** `feature/auth-frontend`.
+- **Hito en curso:** Recuperación y validación de AUTH-02 para el tracker de candidaturas.
 
 ### 1.1 Logros Completados
 

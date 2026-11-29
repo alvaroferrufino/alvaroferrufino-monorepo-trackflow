@@ -1,19 +1,5 @@
 {
   "suppliers": {
-    "1": {
-      "name": "UPS Ground",
-      "country": "USA",
-      "categories": [
-        "carrier_last_mile"
-      ],
-      "rate_per_shipment": 7.45,
-      "currency": "USD",
-      "status": "active",
-      "service_zone": "West Coast",
-      "contact_email": "business@ups.com",
-      "notes": "Carrier principal para entregas locales en Los Ángeles y alrededores.",
-      "updated_at": "2026-11-29T08:26:01.340014+00:00"
-    },
     "2": {
       "name": "FedEx Ground",
       "country": "USA",
@@ -217,6 +203,34 @@
       "contact_email": "pepe@transporte.es",
       "notes": null,
       "updated_at": "2026-11-29T08:41:32.302636+00:00"
+    },
+    "17": {
+      "name": "Carrier",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 5.0,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": null,
+      "contact_email": null,
+      "notes": null,
+      "updated_at": "2026-11-29T13:54:50.690160+00:00"
+    },
+    "18": {
+      "name": "Carrier",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 5.0,
+      "currency": "USD",
+      "status": "active",
+      "service_zone": null,
+      "contact_email": null,
+      "notes": null,
+      "updated_at": "2026-11-29T13:57:14.622322+00:00"
     }
   }
 }

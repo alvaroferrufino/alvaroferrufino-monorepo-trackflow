@@ -9,6 +9,12 @@ from jose import JWTError, jwt
 
 from .auth_service import get_user_by_id
 
+# Uvicorn may be launched from a workspace subdirectory; load the API-local
+# settings independently of the shell's current working directory.
+from .config import load_local_env
+
+load_local_env()
+
 ALGORITHM = "HS256"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 

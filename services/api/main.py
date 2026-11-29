@@ -19,6 +19,7 @@ from services.api.routes.suppliers import router as suppliers_router
 from services.api.routes.auth import router as auth_router
 from services.api.routes.users import router as users_router
 from services.api.routes.profiles import router as profiles_router
+from services.api.routes.records import router as records_router
 from services.api.auth import get_current_user
 
 
@@ -44,10 +45,11 @@ app.include_router(suppliers_router)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
+app.include_router(records_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )

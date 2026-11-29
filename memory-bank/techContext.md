@@ -34,6 +34,7 @@ Para sustituir progresivamente el mosaico heredado sin introducir una fragmentac
 
 ### 2.2 Carpetas de Soporte Operativo e Ingeniería en el Monorepo
 
+- **Autenticación del tracker en desarrollo:** el token cliente se almacena en `localStorage`; `protectedApiFetch` lo envía como Bearer y redirige al login ante HTTP 401. `NEXT_PUBLIC_API_URL` debe apuntar a una API que proporcione tanto autenticación como `/records`; la protección real debe aplicarse en el servidor.
 - **Analizador de Incidencias:** `packages/incident_analyzer/` concentra validación CSV, métricas y exportación reutilizadas por la CLI `scripts/analyze.py` y la API FastAPI `services/api/`. Cada análisis de la API se identifica mediante un token aleatorio en la cabecera `X-Analysis-ID` para su exportación; se conservan hasta 100 resultados en memoria de un proceso. El contrato CSV y los resultados de la muestra están en `docs/INCIDENTS_SPEC.md`, y los endpoints y dependencias en `services/api/README.md`.
 
 - **Backoffice inicial:** `uis/backoffice/` es una interfaz HTML, CSS y JavaScript sin compilación para el Analizador de Incidencias. Usa la API en `localhost:8000` localmente o el puerto reenviado `8000` en hosts remotos; la API autoriza el origen del Codespace actual y orígenes adicionales explícitos mediante `TRACKFLOW_CORS_ORIGINS`. Las fuentes y los iconos se obtienen mediante CDN.

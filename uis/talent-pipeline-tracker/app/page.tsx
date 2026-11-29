@@ -7,7 +7,7 @@ import { getLabel, getStageLabel, getStageValue, STAGE_LABELS, STATUS_LABELS } f
 import { Plus } from "lucide-react";
 import CandidateForm from "@/components/forms/candidate-form";
 import AuthGuard from "./lib/auth-guard";
-import { protectedApiFetch } from "./lib/auth";
+import { apiUrl, protectedApiFetch } from "./lib/auth";
 
 interface Application {
   id: string;
@@ -58,17 +58,12 @@ function ApplicationList() {
 
     async function loadApplications() {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-        if (!baseUrl) {
-          throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-        }
-
         const data: Application[] = [];
         let page = 1;
         let total = 0;
 
         do {
-          const url = new URL(`${baseUrl.replace(/\/$/, "")}/records`);
+          const url = new URL(apiUrl("/records"), window.location.origin);
           url.searchParams.set("page", String(page));
           url.searchParams.set("limit", "100");
           if (status) url.searchParams.set("status", status);

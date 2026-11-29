@@ -1,4 +1,4 @@
-import { protectedApiFetch } from "./auth";
+import { apiUrl, protectedApiFetch } from "./auth";
 
 export async function hasDuplicateEmail(baseUrl: string, email: string, excludedId?: string): Promise<boolean> {
   const normalizedEmail = email.trim().toLowerCase();
@@ -6,7 +6,7 @@ export async function hasDuplicateEmail(baseUrl: string, email: string, excluded
   let page = 1;
   let total = 0;
   do {
-    const url = new URL(`${baseUrl.replace(/\/$/, "")}/records`);
+    const url = new URL(apiUrl("/records"), baseUrl);
     url.searchParams.set("page", String(page));
     url.searchParams.set("limit", "100");
     const response = await protectedApiFetch(url, { cache: "no-store" });

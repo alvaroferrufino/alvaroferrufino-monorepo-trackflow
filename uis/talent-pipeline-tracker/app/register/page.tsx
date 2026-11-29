@@ -3,18 +3,12 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { saveToken } from "../lib/auth";
+import { apiUrl, saveToken } from "../lib/auth";
 
 const fields = ["email", "password", "name", "phone", "address"] as const;
 type Field = (typeof fields)[number];
 type Values = Record<Field, string>;
 type ApiError = { loc?: unknown[]; msg?: string; detail?: unknown };
-function apiUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_API_URL;
-  if (!base) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-  return `${base.replace(/\/$/, "")}${path}`;
-}
-
 export default function RegisterPage() {
   const router = useRouter();
   const [values, setValues] = useState<Values>({ email: "", password: "", name: "", phone: "", address: "" });
