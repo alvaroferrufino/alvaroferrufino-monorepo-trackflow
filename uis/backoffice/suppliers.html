@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#202c29" />
+    <title>Directorio de Proveedores | TrackFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="suppliers.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="./" aria-label="TrackFlow, inicio del backoffice"><span class="brand-mark" aria-hidden="true"><i data-lucide="route"></i></span><span class="brand-name">trackflow<span>.</span><small>OPERATIONS</small></span></a>
+        <div class="sidebar-rule"></div>
+        <div class="sidebar-label">ESPACIO DE TRABAJO</div>
+        <div class="workspace-name"><span class="workspace-icon"><i data-lucide="layers-2"></i></span><span>Operaciones<small>TrackFlow Tech</small></span><i class="workspace-chevron" data-lucide="chevrons-up-down"></i></div>
+        <div class="sidebar-label nav-label">HERRAMIENTAS</div>
+        <nav aria-label="Herramientas">
+          <a class="nav-item" href="./"><i data-lucide="chart-no-axes-combined"></i><span>Analizador de Incidencias</span></a>
+          <a class="nav-item active" href="suppliers.html" aria-current="page"><i data-lucide="truck"></i><span>Directorio de Proveedores</span><span class="nav-dot"></span></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="sidebar-rule"></div><div class="sidebar-context"><span class="context-icon"><i data-lucide="globe-2"></i></span><span>Operación global<small>Los Ángeles &amp; Zaragoza</small></span></div></div>
+      </aside>
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><span>Operaciones</span><i data-lucide="chevron-right"></i><strong>Directorio de Proveedores</strong></div><div class="topbar-right"><span class="environment"><span></span> BACKOFFICE</span><span class="topbar-divider"></span><span class="topbar-logo">TF</span><span class="topbar-team">TrackFlow Tech</span></div></header>
+        <div class="page-content">
+          <div class="page-heading"><div><div class="eyebrow"><span></span> ÚLTIMA MILLA Y OPERACIONES</div><h1>Directorio de Proveedores<span>.</span></h1><p>Gestión centralizada de proveedores de Estados Unidos y España.</p></div><button id="refresh-button" class="button button-secondary" type="button"><i data-lucide="refresh-cw"></i><span>Actualizar listado</span></button></div>
+          <div id="error-banner" class="message error-message" role="alert" hidden><i data-lucide="circle-alert"></i><div><strong>No se ha podido completar la operación</strong><p id="error-text"></p></div><button id="dismiss-error" class="icon-button" type="button" aria-label="Cerrar error"><i data-lucide="x"></i></button></div>
+          <div id="success-message" class="supplier-success" role="status" aria-live="polite" hidden></div>
+          <section class="supplier-summary" aria-label="Resumen del directorio"><article class="supplier-kpi"><span>Proveedores visibles</span><strong id="supplier-count">—</strong></article><article class="supplier-kpi"><span>Activos</span><strong id="active-count">—</strong></article><article class="supplier-kpi"><span>Suspendidos</span><strong id="suspended-count">—</strong></article></section>
+          <section class="supplier-panel" aria-labelledby="directory-title">
+            <div class="supplier-panel-heading"><div><span class="section-number">01</span><h2 id="directory-title">Proveedores registrados</h2></div><span class="section-caption">DIRECTORIO GLOBAL</span></div>
+            <div class="supplier-filters"><label>País<select id="country-filter"><option value="">Todos los países</option><option value="USA">USA</option><option value="Spain">Spain</option></select></label><label>Categoría<select id="category-filter"><option value="">Todas las categorías</option><option value="carrier_last_mile">Última milla</option><option value="carrier_international">Internacional</option><option value="warehouse_supplies">Suministros de almacén</option><option value="packaging_materials">Materiales de embalaje</option><option value="reverse_logistics">Logística inversa</option><option value="fleet_maintenance">Mantenimiento de flota</option><option value="it_and_wms_software">Software IT / WMS</option><option value="cleaning_and_facilities">Limpieza e instalaciones</option></select></label><span id="list-status" role="status" aria-live="polite"></span></div>
+            <div class="table-wrap supplier-table-wrap"><table class="supplier-table"><thead><tr><th scope="col">PROVEEDOR</th><th scope="col">PAÍS</th><th scope="col">CATEGORÍAS</th><th scope="col">TARIFA / ENVÍO</th><th scope="col">ACTUALIZADO</th><th scope="col">ESTADO</th><th scope="col">ACCIONES</th></tr></thead><tbody id="supplier-rows"><tr class="empty-row"><td colspan="7">Cargando proveedores…</td></tr></tbody></table></div>
+          </section>
+          <section class="supplier-panel create-panel" aria-labelledby="create-title"><div class="supplier-panel-heading"><div><span class="section-number">02</span><h2 id="create-title">Registrar proveedor</h2></div><span class="section-caption">NUEVO REGISTRO</span></div>
+            <form id="supplier-form" novalidate>
+              <div class="supplier-form-grid">
+                <label>Nombre del proveedor <input name="name" required minlength="1" autocomplete="organization" /></label>
+                <label>País <select name="country" required><option value="">Selecciona país</option><option value="USA">USA</option><option value="Spain">Spain</option></select></label>
+                <label>Categorías <select name="categories" required multiple size="4" aria-describedby="category-help"><option value="carrier_last_mile">Última milla</option><option value="carrier_international">Internacional</option><option value="warehouse_supplies">Suministros de almacén</option><option value="packaging_materials">Materiales de embalaje</option><option value="reverse_logistics">Logística inversa</option><option value="fleet_maintenance">Mantenimiento de flota</option><option value="it_and_wms_software">Software IT / WMS</option><option value="cleaning_and_facilities">Limpieza e instalaciones</option></select><small id="category-help">Usa Ctrl/Cmd para seleccionar varias categorías.</small></label>
+                <label>Tarifa por envío <input name="rate_per_shipment" type="number" required min="0.01" step="0.01" inputmode="decimal" /></label>
+                <label>Moneda <select name="currency" required><option value="">Selecciona primero el país</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
+                <label>Estado <select name="status" required><option value="active">Activo</option><option value="suspended">Suspendido</option></select></label>
+                <label>Zona de servicio <input name="service_zone" /></label>
+                <label>Email de contacto <input name="contact_email" type="email" autocomplete="email" /></label>
+                <label class="form-notes">Notas <textarea name="notes" rows="2"></textarea></label>
+              </div>
+              <div class="form-actions"><p id="form-error" class="inline-form-error" role="alert" hidden></p><button class="button button-primary" type="submit"><i data-lucide="plus"></i><span>Registrar proveedor</span></button></div>
+            </form>
+          </section>
+          <footer class="page-footer"><span>TRACKFLOW <span> / </span> OPERACIONES</span><span>Los Ángeles <b>·</b> Zaragoza</span></footer>
+        </div>
+      </main>
+    </div>
+    <dialog id="rate-dialog" class="rate-dialog"><form id="rate-form"><div class="dialog-heading"><div><span class="eyebrow">ACTUALIZACIÓN DE TARIFA</span><h2 id="rate-title">Actualizar tarifa</h2></div><button id="close-rate-dialog" class="icon-button" type="button" aria-label="Cerrar"><i data-lucide="x"></i></button></div><label>Nueva tarifa <span id="rate-currency"></span><input name="rate_per_shipment" type="number" min="0.01" step="0.01" required /></label><p id="rate-error" class="inline-form-error" role="alert" hidden></p><div class="form-actions"><button class="button button-secondary" id="cancel-rate" type="button">Cancelar</button><button class="button button-primary" type="submit">Guardar tarifa</button></div></form></dialog>
+  </body>
+</html>

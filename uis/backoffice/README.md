@@ -2,6 +2,8 @@
 
 Interfaz web estática del Analizador de Incidencias. Envía archivos CSV a la API de TrackFlow, muestra sus métricas y errores de validación y permite descargar el último resultado en CSV. La navegación está preparada para el backoffice operativo; no incluye autenticación en esta fase.
 
+También incluye el **Directorio de Proveedores** en `suppliers.html`, conectado a los endpoints FastAPI `/suppliers`. La página permite filtrar por país y categoría, registrar proveedores, actualizar tarifas y activar/suspender desde el listado. La API responde con errores visibles en la interfaz; las altas respetan las validaciones de moneda, tarifa y categorías del backend.
+
 ## Ejecución local
 
 Desde la raíz del monorepo, instala las dependencias y arranca la API según [su documentación](../../services/api/README.md), en `http://localhost:8000`. En otra terminal:
@@ -11,6 +13,8 @@ python -m http.server 3000 --bind 127.0.0.1 --directory uis/backoffice
 ```
 
 Abre `http://localhost:3000/`. Es necesario servir la interfaz por HTTP: la API admite CORS para los puertos locales `3000` y `5173`, pero no para `file://`. Si el puerto `3000` está ocupado, utiliza el `5173`. Las fuentes y los iconos Lucide se cargan desde Google Fonts y unpkg; la funcionalidad no depende de ellos.
+
+Desde el Analizador, pulsa **Directorio de Proveedores** en la navegación lateral, o abre `http://localhost:3000/suppliers.html` directamente. Para mostrar los 15 registros iniciales, carga el seed una vez desde la raíz con `uv run seed`; puedes volver a ejecutarlo sin duplicar datos. Para capturas del PR, mantén ambos servidores en ejecución, abre la vista del directorio, deja seleccionados «Todos los países» y «Todas las categorías» y captura la tabla completa; si quieres mostrar interacciones, captura también el formulario de alta y el diálogo **Tarifa**.
 
 En GitHub Codespaces, abre el puerto reenviado `3000`; el cliente cambia automáticamente `-3000.app.github.dev` por `-8000.app.github.dev` para acceder a la API. Asegúrate de que ambos puertos están reenviados y de que el navegador tiene acceso a ellos. En otros hosts, el cliente usa el mismo esquema y host en el puerto `8000`. La API debe autorizar el origen remoto exacto mediante `TRACKFLOW_CORS_ORIGINS`, como se explica en [su documentación](../../services/api/README.md).
 
