@@ -1,11 +1,23 @@
 """Login and authenticated identity routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from passlib.hash import bcrypt
 
 from ..auth import create_access_token, get_current_user
-from ..auth_models import AuthMeResponse, LoginRequest, TokenResponse
+from ..auth_models import (
+    AuthMeResponse,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    LoginRequest,
+    ResetPasswordRequest,
+    TokenResponse,
+)
 from ..auth_service import get_profile, get_user_by_email
+from ..password_reset_service import (
+    change_password,
+    request_password_reset,
+    reset_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -18,6 +30,35 @@ def login(payload: LoginRequest):
                             detail="Incorrect email or password",
                             headers={"WWW-Authenticate": "Bearer"})
     return {"access_token": create_access_token(user.doc_id), "token_type": "bearer"}
+
+
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+def forgot_password(payload: ForgotPasswordRequest, request: Request):
+    request_password_reset(
+        payload.email, request.client.host if request.client else None)
+    return {"message": "Si la cuenta existe, recibirás un enlace para restablecer la contraseña."}
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+def reset_password_endpoint(payload: ResetPasswordRequest, request: Request):
+    reset_password(
+        payload.token, payload.new_password,
+        request.client.host if request.client else None,
+    )
+    return {"message": "Password reset successfully"}
+
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+def change_password_endpoint(
+    payload: ChangePasswordRequest,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
+    change_password(
+        current_user, payload.current_password, payload.new_password,
+        request.client.host if request.client else None,
+    )
+    return {"message": "Password changed successfully"}
 
 
 @router.get("/me", response_model=AuthMeResponse)
