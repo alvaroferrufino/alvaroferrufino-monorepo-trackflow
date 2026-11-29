@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrackFlow | Logística para e-commerce en EE. UU. y España</title>
+    <meta
+      name="description"
+      content="TrackFlow ofrece gestión de almacenes, entregas de última milla y logística inversa para e-commerce en Los Ángeles y Zaragoza."
+    />
+    <meta
+      name="keywords"
+      content="logística e-commerce, última milla, gestión de almacenes, logística inversa, 3PL, TrackFlow"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="TrackFlow | Logística que escala con tu e-commerce" />
+    <meta
+      property="og:description"
+      content="Gestión de almacenes, última milla y logística inversa para e-commerce en Estados Unidos y España."
+    />
+    <meta property="og:url" content="https://trackflow.com" />
+    <meta
+      property="og:image"
+      content="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Manrope", "Segoe UI", "sans-serif"]
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "TrackFlow",
+        "description": "Gestión de almacenes y entregas de última milla para e-commerce",
+        "url": "https://trackflow.com",
+        "foundingDate": "2009",
+        "address": [
+          {
+            "@type": "PostalAddress",
+            "addressCountry": "US",
+            "addressLocality": "Los Ángeles",
+            "addressRegion": "California"
+          },
+          {
+            "@type": "PostalAddress",
+            "addressCountry": "ES",
+            "addressLocality": "Zaragoza",
+            "addressRegion": "Aragón"
+          }
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+1-213-555-0147",
+          "contactType": "sales",
+          "availableLanguage": ["Spanish", "English"]
+        },
+        "sameAs": ["https://linkedin.com/company/trackflow"],
+        "areaServed": [
+          {
+            "@type": "Country",
+            "name": "Estados Unidos"
+          },
+          {
+            "@type": "Country",
+            "name": "España"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-slate-50 font-sans text-slate-900 antialiased">
+    <a
+      href="#contenido-principal"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-sky-600 focus:px-4 focus:py-2 focus:text-white focus:ring-2 focus:ring-sky-500"
+    >
+      Saltar al contenido principal
+    </a>
+
+    <header class="sticky top-0 z-50 border-b border-slate-700 bg-slate-950 text-white">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <a href="#hero" class="flex items-center gap-2 text-xl font-extrabold tracking-tight" aria-label="Inicio TrackFlow">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-6 w-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7h7v7H3z"></path>
+            <path d="M14 3h7v7h-7z"></path>
+            <path d="M14 14h7v7h-7z"></path>
+            <path d="M10 10l4-4"></path>
+            <path d="M10 14l4 4"></path>
+          </svg>
+          TrackFlow
+        </a>
+
+        <button
+          id="menu-toggle"
+          type="button"
+          class="inline-flex items-center justify-center rounded-md border border-slate-600 px-3 py-2 text-sm font-semibold text-white md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+          aria-expanded="false"
+          aria-controls="menu-movil"
+          aria-label="Abrir menú principal"
+        >
+          Menú
+        </button>
+
+        <nav class="hidden md:block" aria-label="Navegación principal">
+          <ul class="flex items-center gap-7 text-sm font-semibold">
+            <li><a href="#hero" class="transition hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Inicio</a></li>
+            <li><a href="#servicios" class="transition hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Servicios</a></li>
+            <li><a href="#cobertura" class="transition hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Cobertura</a></li>
+            <li><a href="#contacto" class="transition hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Contacto</a></li>
+          </ul>
+        </nav>
+
+        <div class="hidden items-center gap-3 md:flex">
+          <div class="flex items-center gap-2 rounded-lg border border-slate-700 px-2 py-1 text-xs font-semibold uppercase tracking-[0.16em]" aria-label="Selector de idioma">
+            <button type="button" data-lang-switch="es" class="rounded px-1 py-0.5 text-white">ES</button>
+            <button type="button" data-lang-switch="en" class="rounded px-1 py-0.5 text-slate-300 hover:text-white">EN</button>
+          </div>
+          <a
+            href="application.html"
+            class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+          >
+            Solicitar información
+          </a>
+        </div>
+      </div>
+
+      <nav id="menu-movil" class="hidden border-t border-slate-700 bg-slate-900 px-4 py-4 md:hidden" aria-label="Menú móvil">
+        <ul class="space-y-3 text-sm font-semibold text-white">
+          <li><a href="#hero" class="block rounded px-2 py-1 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Inicio</a></li>
+          <li><a href="#servicios" class="block rounded px-2 py-1 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Servicios</a></li>
+          <li><a href="#cobertura" class="block rounded px-2 py-1 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Cobertura</a></li>
+          <li><a href="#contacto" class="block rounded px-2 py-1 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">Contacto</a></li>
+          <li>
+            <div class="mt-2 flex items-center gap-2 rounded-lg border border-slate-700 px-2 py-1 text-xs font-semibold uppercase tracking-[0.16em]" aria-label="Selector de idioma móvil">
+              <button type="button" data-lang-switch="es" class="rounded px-1 py-0.5 text-white">ES</button>
+              <button type="button" data-lang-switch="en" class="rounded px-1 py-0.5 text-slate-300 hover:text-white">EN</button>
+            </div>
+          </li>
+          <li>
+            <a href="application.html" class="mt-2 inline-flex rounded-lg bg-sky-600 px-4 py-2 text-white hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
+              Solicitar información
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="contenido-principal">
+      <section id="hero" class="bg-slate-950 text-white">
+        <div class="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
+          <article>
+            <p class="mb-4 inline-flex items-center rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-900">
+              Operación binacional 3PL
+            </p>
+            <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Logística que escala con tu e-commerce</h1>
+            <p class="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">
+              Gestión de almacenes, entregas de última milla y logística inversa en Estados Unidos y España. Más de 15 años ayudando a marcas de moda, electrónica y cosmética a crecer sin preocuparse por la operación.
+            </p>
+            <a
+              href="application.html"
+              class="mt-8 inline-flex rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+            >
+              Solicitar información
+            </a>
+          </article>
+          <article class="overflow-hidden rounded-2xl border border-slate-700 shadow-xl">
+            <img
+              src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80"
+              alt="Almacén automatizado con líneas de clasificación y operadores coordinando envíos de e-commerce"
+              class="h-full min-h-[320px] w-full object-cover"
+              loading="lazy"
+            />
+          </article>
+        </div>
+      </section>
+
+      <section class="border-y border-slate-700 bg-slate-900 text-white" aria-label="Métricas TrackFlow">
+        <div class="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+          <article class="rounded-xl border border-slate-700 bg-slate-800 p-4">
+            <p class="text-2xl font-extrabold tracking-tight">15+ años</p>
+            <p class="mt-1 text-sm text-slate-300">de experiencia logística</p>
+          </article>
+          <article class="rounded-xl border border-slate-700 bg-slate-800 p-4">
+            <p class="text-2xl font-extrabold tracking-tight">2 mercados</p>
+            <p class="mt-1 text-sm text-slate-300">internacionales operativos</p>
+          </article>
+          <article class="rounded-xl border border-slate-700 bg-slate-800 p-4">
+            <p class="text-2xl font-extrabold tracking-tight">130+ profesionales</p>
+            <p class="mt-1 text-sm text-slate-300">en operación y tecnología</p>
+          </article>
+          <article class="rounded-xl border border-slate-700 bg-slate-800 p-4">
+            <p class="text-2xl font-extrabold tracking-tight">9M€</p>
+            <p class="mt-1 text-sm text-slate-300">de facturación anual</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="servicios" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Servicios integrados</p>
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">Servicios</h2>
+        <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
+            <img
+              src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=900&q=80"
+              alt="Equipo de almacén realizando picking y packing en estanterías de fulfillment"
+              class="h-48 w-full object-cover"
+              loading="lazy"
+            />
+            <div class="p-6">
+              <h3 class="text-xl font-bold tracking-tight">Gestión de Almacenes</h3>
+              <ul class="mt-4 space-y-2 text-sm leading-6 text-slate-700">
+                <li>Almacenamiento, picking y packing</li>
+                <li>Inventario en tiempo real</li>
+                <li>Operamos almacenes en Los Ángeles y Zaragoza</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
+            <img
+              src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=900&q=80"
+              alt="Vehículo de reparto de última milla entregando pedidos en entorno urbano"
+              class="h-48 w-full object-cover"
+              loading="lazy"
+            />
+            <div class="p-6">
+              <h3 class="text-xl font-bold tracking-tight">Entregas de Última Milla</h3>
+              <ul class="mt-4 space-y-2 text-sm leading-6 text-slate-700">
+                <li>Red de carriers certificados en ambos países</li>
+                <li>Seguimiento unificado de envíos</li>
+                <li>Gestión de incidencias y devoluciones</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
+            <img
+              src="https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=900&q=80"
+              alt="Operador revisando productos devueltos para inspección y reacondicionamiento"
+              class="h-48 w-full object-cover"
+              loading="lazy"
+            />
+            <div class="p-6">
+              <h3 class="text-xl font-bold tracking-tight">Logística Inversa</h3>
+              <ul class="mt-4 space-y-2 text-sm leading-6 text-slate-700">
+                <li>Gestión completa de devoluciones</li>
+                <li>Inspección y reacondicionamiento</li>
+                <li>Integración con tu plataforma de ventas</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="cobertura" class="border-y border-slate-200 bg-white">
+        <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Cobertura</p>
+          <h2 class="text-3xl font-extrabold tracking-tight">Cobertura binacional</h2>
+          <div class="mt-8 grid gap-6 lg:grid-cols-2">
+            <article class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+              <img
+                src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=900&q=80"
+                alt="Centro de distribución que representa la operación de TrackFlow en Los Ángeles"
+                class="h-48 w-full object-cover"
+                loading="lazy"
+              />
+              <div class="p-6">
+                <h3 class="text-2xl font-bold tracking-tight">Estados Unidos</h3>
+                <ul class="mt-4 space-y-2 text-sm leading-6 text-slate-700">
+                  <li>Almacén en Los Ángeles</li>
+                  <li>Cobertura nacional</li>
+                  <li>Carriers: UPS, FedEx, DHL</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+              <img
+                src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80"
+                alt="Hub logístico moderno que simboliza la operación de TrackFlow en Zaragoza"
+                class="h-48 w-full object-cover"
+                loading="lazy"
+              />
+              <div class="p-6">
+                <h3 class="text-2xl font-bold tracking-tight">España</h3>
+                <ul class="mt-4 space-y-2 text-sm leading-6 text-slate-700">
+                  <li>Almacén en Zaragoza</li>
+                  <li>Cobertura peninsular e islas</li>
+                  <li>Carriers: MRW, SEUR, DHL</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="beneficios" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Por qué TrackFlow</p>
+        <h2 class="text-3xl font-extrabold tracking-tight">Beneficios</h2>
+        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <svg aria-hidden="true" class="h-7 w-7 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 4.9v10.2L12 22l-9-4.9V6.9L12 2z"></path><path d="M12 22V12"></path><path d="M21 6.9l-9 5.1-9-5.1"></path></svg>
+            <h3 class="mt-3 font-bold">Operación binacional</h3>
+            <p class="mt-2 text-sm text-slate-700">Único operador con infraestructura propia en EE. UU. y España.</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <svg aria-hidden="true" class="h-7 w-7 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6"></path><path d="M23 11h-6"></path></svg>
+            <h3 class="mt-3 font-bold">+130 profesionales</h3>
+            <p class="mt-2 text-sm text-slate-700">Equipo dedicado a tu operación logística de forma continua.</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <svg aria-hidden="true" class="h-7 w-7 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0A1.65 1.65 0 0 0 10.91 3H11a2 2 0 1 1 4 0h.09a1.65 1.65 0 0 0 1.51 1h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0A1.65 1.65 0 0 0 21 10.91V11a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <h3 class="mt-3 font-bold">Tecnología propia</h3>
+            <p class="mt-2 text-sm text-slate-700">Visibilidad total de inventario y trazabilidad de pedidos.</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <svg aria-hidden="true" class="h-7 w-7 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v4H3z"></path><path d="M8 7v13"></path><path d="M16 7v13"></path><path d="M3 20h18"></path></svg>
+            <h3 class="mt-3 font-bold">Especialización e-commerce</h3>
+            <p class="mt-2 text-sm text-slate-700">Experiencia en moda, electrónica y cosmética.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="tecnologia" class="border-y border-slate-200 bg-white">
+        <div class="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8">
+          <article>
+            <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Tecnología para la gestión de envíos</p>
+            <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">Control total de inventario y entregas</h2>
+            <p class="mt-4 text-slate-700">
+              Nuestra plataforma conecta almacenes, carriers y devoluciones en un solo flujo operativo con visibilidad en tiempo real para equipos de operaciones y atención al cliente.
+            </p>
+            <ul class="mt-6 space-y-2 text-sm text-slate-700">
+              <li>Panel unificado de pedidos e incidencias</li>
+              <li>Trazabilidad por evento desde picking hasta entrega</li>
+              <li>Alertas operativas para incidencias de última milla</li>
+            </ul>
+          </article>
+          <article class="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+            <img
+              src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80"
+              alt="Equipo tecnológico monitoreando paneles logísticos y trazabilidad de entregas"
+              class="h-full min-h-[300px] w-full object-cover"
+              loading="lazy"
+            />
+          </article>
+        </div>
+      </section>
+
+      <section id="clientes" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Nuestros clientes</p>
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">Sectores con los que trabajamos</h2>
+        <div class="mt-8 grid gap-5 md:grid-cols-3">
+          <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-bold">Moda</h3>
+            <p class="mt-2 text-sm text-slate-700">Operaciones con alta rotación y gestión de devoluciones estacionales.</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-bold">Electrónica</h3>
+            <p class="mt-2 text-sm text-slate-700">Control de inventario preciso y trazabilidad para productos sensibles.</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-bold">Cosmética</h3>
+            <p class="mt-2 text-sm text-slate-700">Preparación de pedidos multi-SKU con cumplimiento de tiempos exigentes.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="esg" class="border-y border-slate-200 bg-slate-100">
+        <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <p class="mb-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-xs font-semibold text-sky-900">Criterios ESG</p>
+          <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">Operación responsable y eficiente</h2>
+          <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 class="font-bold">Optimización de rutas</h3>
+              <p class="mt-2 text-sm text-slate-700">Reducción de kilómetros improductivos y mejor ocupación de flota.</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 class="font-bold">Empaques eficientes</h3>
+              <p class="mt-2 text-sm text-slate-700">Mejoras continuas para minimizar material y volumen de envío.</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 class="font-bold">Gobernanza operativa</h3>
+              <p class="mt-2 text-sm text-slate-700">KPI compartidos, trazabilidad y auditoría de procesos críticos.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contacto" class="bg-slate-950 text-white">
+        <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <h2 class="text-3xl font-extrabold tracking-tight">Contacto</h2>
+          <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <article class="rounded-xl border border-slate-700 bg-slate-900 p-5">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Email</h3>
+              <p class="mt-2 text-lg font-semibold">
+                <a class="hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500" href="mailto:comercial@trackflow.com">comercial@trackflow.com</a>
+              </p>
+            </article>
+            <article class="rounded-xl border border-slate-700 bg-slate-900 p-5">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Los Ángeles</h3>
+              <p class="mt-2 text-lg font-semibold">
+                <a class="hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500" href="tel:+12135550147">+1 213 555 0147</a>
+              </p>
+            </article>
+            <article class="rounded-xl border border-slate-700 bg-slate-900 p-5">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Zaragoza</h3>
+              <p class="mt-2 text-lg font-semibold">
+                <a class="hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500" href="tel:+34976123456">+34 976 123 456</a>
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-slate-950 text-white">
+      <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <section>
+            <h3 class="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">Empresas</h3>
+            <ul class="space-y-2 text-sm text-slate-100">
+              <li><a href="#servicios" class="hover:text-cyan-300">Envíos de paquetería</a></li>
+              <li><a href="#servicios" class="hover:text-cyan-300">Envíos para eCommerce</a></li>
+              <li><a href="#tecnologia" class="hover:text-cyan-300">Tecnología para gestión de envíos</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3 class="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">Sobre nosotros</h3>
+            <ul class="space-y-2 text-sm text-slate-100">
+              <li><a href="#contacto" class="hover:text-cyan-300">Conócenos</a></li>
+              <li><a href="#cobertura" class="hover:text-cyan-300">Dónde estamos</a></li>
+              <li><a href="#esg" class="hover:text-cyan-300">Criterios ESG</a></li>
+              <li><a href="#clientes" class="hover:text-cyan-300">Nuestros clientes</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3 class="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">Pedidos</h3>
+            <ul class="space-y-2 text-sm text-slate-100">
+              <li><a href="application.html" class="hover:text-cyan-300">Hazte cliente</a></li>
+              <li><a href="careers.html" class="hover:text-cyan-300">Trabaja con nosotros</a></li>
+              <li><a href="pickup-point.html" class="hover:text-cyan-300">Quiero ser punto de recogida</a></li>
+            </ul>
+          </section>
+          <section>
+            <h3 class="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">Contacta</h3>
+            <ul class="space-y-2 text-sm text-slate-100">
+              <li><a href="mailto:comercial@trackflow.com" class="hover:text-cyan-300">comercial@trackflow.com</a></li>
+              <li><a href="tel:+12135550147" class="hover:text-cyan-300">+1 213 555 0147</a></li>
+              <li><a href="tel:+34976123456" class="hover:text-cyan-300">+34 976 123 456</a></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="mt-10 border-t border-slate-700 pt-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 text-sm text-slate-200">
+            <div class="flex items-center gap-4">
+              <a
+                href="https://linkedin.com/company/trackflow"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+              >
+                LinkedIn
+              </a>
+              <a
+                href="https://www.youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+              >
+                YouTube
+              </a>
+            </div>
+            <p>© 2025 TrackFlow. Todos los derechos reservados.</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="language-switcher.js"></script>
+    <script>
+      const menuToggle = document.getElementById("menu-toggle");
+      const mobileMenu = document.getElementById("menu-movil");
+
+      if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener("click", () => {
+          const isExpanded = menuToggle.getAttribute("aria-expanded") === "true";
+          menuToggle.setAttribute("aria-expanded", String(!isExpanded));
+          mobileMenu.classList.toggle("hidden", isExpanded);
+        });
+
+        mobileMenu.querySelectorAll("a").forEach((link) => {
+          link.addEventListener("click", () => {
+            menuToggle.setAttribute("aria-expanded", "false");
+            mobileMenu.classList.add("hidden");
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "trackflow-corporate-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio corporativo y formulario B2B para TrackFlow",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
