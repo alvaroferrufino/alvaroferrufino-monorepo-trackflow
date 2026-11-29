@@ -3,5 +3,8 @@ node_modules/
 dist/
 *.egg-info/
 .DS_Store
+uis/talent-pipeline-tracker/.env.local
+services/api/.env.local
+services/api/data/*.json
 uis/talent-pipeline-tracker/test-results/
 uis/talent-pipeline-tracker/playwright-report/

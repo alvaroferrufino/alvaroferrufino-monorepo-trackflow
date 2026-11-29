@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { saveToken } from "../lib/auth";
-
-function apiUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_API_URL;
-  if (!base) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-  return `${base.replace(/\/$/, "")}${path}`;
-}
+import { apiUrl, saveToken } from "../lib/auth";
 
 export default function LoginPage() {
   return <Suspense fallback={<p role="status">Cargando inicio de sesión…</p>}><LoginForm /></Suspense>;

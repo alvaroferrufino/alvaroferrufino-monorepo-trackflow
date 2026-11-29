@@ -8,7 +8,7 @@ import CandidateForm from "@/components/forms/candidate-form";
 import { parseCandidate, RECRUITMENT_SOURCE_OPTIONS, WORK_AUTHORIZATION_OPTIONS } from "../../lib/candidates";
 import { COUNTRY_LABELS } from "../../lib/countries";
 import { restoreCandidateExtension } from "../../lib/candidate-storage";
-import { protectedApiFetch } from "../../lib/auth";
+import { apiUrl, protectedApiFetch } from "../../lib/auth";
 
 type LoadState =
   | { key: string; status: "success"; data: Candidate }
@@ -75,12 +75,8 @@ export default function CandidateDetail({ candidateId }: { candidateId: string }
 
     async function loadCandidate() {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-        if (!baseUrl) {
-          throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-        }
         const response = await protectedApiFetch(
-          `${baseUrl.replace(/\/$/, "")}/records/${encodeURIComponent(candidateId)}`,
+          apiUrl(`/records/${encodeURIComponent(candidateId)}`),
           { signal: controller.signal, cache: "no-store" },
         );
         if (response.status === 404) {
@@ -94,7 +90,7 @@ export default function CandidateDetail({ candidateId }: { candidateId: string }
         if (!candidate) {
           throw new Error("La API devolvió datos del candidato incompletos.");
         }
-        const restored = await restoreCandidateExtension(baseUrl, candidate);
+        const restored = await restoreCandidateExtension(window.location.origin, candidate);
         if (!controller.signal.aborted) {
           setResult({ key: requestKey, status: "success", data: restored });
         }
@@ -138,10 +134,8 @@ export default function CandidateDetail({ candidateId }: { candidateId: string }
       : previous);
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!baseUrl) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
       const response = await protectedApiFetch(
-        `${baseUrl.replace(/\/$/, "")}/records/${encodeURIComponent(candidateId)}`,
+        apiUrl(`/records/${encodeURIComponent(candidateId)}`),
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },

@@ -1,0 +1,137 @@
+"""Authenticated CRUD endpoints for candidate records and notes."""
+
+from datetime import datetime, timezone
+from typing import Any
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+from tinydb import Query as TinyQuery
+
+from ..auth import get_current_user
+from ..records_database import records_table
+
+router = APIRouter(prefix="/records",
+                   tags=["records"], dependencies=[Depends(get_current_user)])
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class RecordInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    full_name: str = Field(min_length=1)
+    email: str = Field(min_length=3)
+    phone: str = Field(min_length=1)
+    position: str = Field(min_length=1)
+    experience_years: float = Field(ge=0, le=50)
+
+
+class RecordPatch(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class NoteInput(BaseModel):
+    author: str = Field(min_length=1, max_length=100)
+    content: str = Field(min_length=1, max_length=2000)
+
+
+def clean(document: Any) -> dict[str, Any]:
+    result = dict(document)
+    if result.get("status") == "new":
+        result["status"] = "received"
+    if result.get("stage") == "new":
+        result["stage"] = "pending"
+    return result
+
+
+def find_record(record_id: str):
+    table = records_table()
+    item = table.get(TinyQuery().id == record_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+    return table, item
+
+
+@router.get("")
+def list_records(page: int = Query(1, ge=1), limit: int = Query(100, ge=1, le=100),
+                 status: str | None = None, stage: str | None = None):
+    items = [clean(item) for item in records_table().all()]
+    if status:
+        items = [item for item in items if item.get("status") == status]
+    if stage:
+        items = [item for item in items if item.get("stage") == stage]
+    items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+    total = len(items)
+    start = (page - 1) * limit
+    return {"data": items[start:start + limit], "total": total}
+
+
+@router.post("", status_code=201)
+def create_record(payload: RecordInput):
+    table = records_table()
+    data = payload.model_dump()
+    data.update({"status": data.get("status") or "received", "stage": data.get("stage") or "pending",
+                 "created_at": now_iso(), "notes": []})
+    record_id = str(uuid4())
+    table.insert({**data, "id": record_id})
+    return clean({**data, "id": record_id})
+
+
+@router.get("/{record_id}")
+def get_record(record_id: str):
+    _, item = find_record(record_id)
+    return clean(item)
+
+
+@router.put("/{record_id}")
+def replace_record(record_id: str, payload: RecordInput):
+    table, item = find_record(record_id)
+    data = payload.model_dump()
+    item_data = clean(item)
+    for key in ("status", "stage", "created_at", "notes"):
+        if key in item:
+            data[key] = item_data[key]
+    data["id"] = record_id
+    table.update(data, doc_ids=[item.doc_id])
+    return clean(data)
+
+
+@router.patch("/{record_id}")
+def patch_record(record_id: str, payload: RecordPatch):
+    table, item = find_record(record_id)
+    changes = payload.model_dump(exclude_unset=True)
+    if "status" not in changes and "stage" not in changes:
+        raise HTTPException(
+            status_code=422, detail="No supported fields to update")
+    updated = {**clean(item), **changes, "id": record_id}
+    table.update(
+        {**changes, **{"status": updated["status"], "stage": updated["stage"]}}, doc_ids=[item.doc_id])
+    return updated
+
+
+@router.get("/{record_id}/notes")
+def list_notes(record_id: str):
+    _, item = find_record(record_id)
+    return item.get("notes", [])
+
+
+@router.post("/{record_id}/notes", status_code=201)
+def create_note(record_id: str, payload: NoteInput):
+    table, item = find_record(record_id)
+    note = {"id": str(uuid4()), **payload.model_dump(),
+            "created_at": now_iso()}
+    table.update(
+        {"notes": [*item.get("notes", []), note]}, doc_ids=[item.doc_id])
+    return note
+
+
+@router.delete("/{record_id}/notes/{note_id}", status_code=204)
+def delete_note(record_id: str, note_id: str):
+    table, item = find_record(record_id)
+    notes = item.get("notes", [])
+    updated = [note for note in notes if str(note.get("id")) != note_id]
+    if len(updated) == len(notes):
+        raise HTTPException(status_code=404, detail="Note not found")
+    table.update({"notes": updated}, doc_ids=[item.doc_id])

@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { parseCandidate, POSITION_OPTIONS, RECRUITMENT_SOURCE_OPTIONS, WORK_AUTHORIZATION_OPTIONS, type Candidate, type CandidateFile, type CandidateInput, type SavedCandidateInput } from "@/app/lib/candidates";
 import { saveCandidateExtension } from "@/app/lib/candidate-storage";
-import { protectedApiFetch } from "@/app/lib/auth";
+import { apiUrl, protectedApiFetch } from "@/app/lib/auth";
 import { hasDuplicateEmail } from "@/app/lib/candidate-duplicates";
 import { getPhoneFields, internationalPhone, PHONE_OPTIONS } from "@/app/lib/phones";
 import type { CountryCode } from "libphonenumber-js";
@@ -203,8 +203,7 @@ export default function CandidateForm({ candidate, onSuccess, onCancel }: Props)
     setSubmitting(true);
     let remoteSaved = false;
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (!baseUrl) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
+      const baseUrl = window.location.origin;
       if (await hasDuplicateEmail(baseUrl, text("email"), candidate?.id)) {
         setErrors((previous) => ({ ...previous, email: "Este candidato ya se encuentra en el pipeline con ese email." }));
         return;
@@ -230,7 +229,7 @@ export default function CandidateForm({ candidate, onSuccess, onCancel }: Props)
         additional_files: [...retainedFiles, ...await Promise.all(additionalFiles.map(serializeFile))],
       };
       const path = candidate ? `/records/${encodeURIComponent(candidate.id)}` : "/records";
-      const response = await protectedApiFetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
+      const response = await protectedApiFetch(apiUrl(path), {
         method: candidate ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),

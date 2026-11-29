@@ -23,6 +23,10 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 ## Candidate Management
 
 Set `NEXT_PUBLIC_API_URL` in `.env.local` to the API base URL, without `/records`.
+For local development, run `./scripts/dev-trackflow.sh` from the repository root;
+it creates persistent ignored local secrets/config on first run and starts FastAPI
+on port 8000 and Next.js on port 3001. Candidate records and notes are persisted
+by the same authenticated API in `services/api/data/records.json`.
 Use **Nueva candidatura** in the list to register an application, or **Editar candidatura**
 in the detail view to edit its personal and professional information.
 

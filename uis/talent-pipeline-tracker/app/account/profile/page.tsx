@@ -2,17 +2,11 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import AuthGuard from "../../lib/auth-guard";
-import { protectedApiFetch, useLogout } from "../../lib/auth";
+import { apiUrl, protectedApiFetch, useLogout } from "../../lib/auth";
 import Link from "next/link";
 
 type Profile = { name: string | null; phone: string | null; address: string | null };
 type Me = { email: string; profile: Profile };
-function apiUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_API_URL;
-  if (!base) throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-  return `${base.replace(/\/$/, "")}${path}`;
-}
-
 export default function ProfilePage() {
   const logout = useLogout();
   const [user, setUser] = useState<Me | null>(null);

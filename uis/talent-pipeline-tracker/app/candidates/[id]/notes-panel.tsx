@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { protectedApiFetch } from "../../lib/auth";
+import { apiUrl, protectedApiFetch } from "../../lib/auth";
 
 const DEFAULT_AUTHOR = "Equipo TrackFlow";
 const MAX_AUTHOR_LENGTH = 100;
@@ -22,12 +22,8 @@ interface FieldErrors {
 const dateFormatter = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short" });
 
 function notesUrl(candidateId: string, noteId?: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) {
-    throw new Error("Falta configurar NEXT_PUBLIC_API_URL.");
-  }
   const notePath = noteId ? `/${encodeURIComponent(noteId)}` : "";
-  return `${baseUrl.replace(/\/$/, "")}/records/${encodeURIComponent(candidateId)}/notes${notePath}`;
+  return apiUrl(`/records/${encodeURIComponent(candidateId)}/notes${notePath}`);
 }
 
 function normalizeNote(value: unknown, fallbackAuthor = DEFAULT_AUTHOR, knownAuthors?: ReadonlyMap<string, string>): Note {

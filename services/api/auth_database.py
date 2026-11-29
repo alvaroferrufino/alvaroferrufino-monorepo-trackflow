@@ -4,9 +4,14 @@ import os
 from pathlib import Path
 
 from tinydb import TinyDB
+from .config import load_local_env
 
-DEFAULT_AUTH_DB_PATH = Path(__file__).resolve().parent / "data" / "auth.json"
-AUTH_DB_PATH = Path(os.environ.get("TRACKFLOW_AUTH_DB", DEFAULT_AUTH_DB_PATH))
+API_DIR = Path(__file__).resolve().parent
+load_local_env()
+
+DEFAULT_AUTH_DB_PATH = API_DIR / "data" / "auth.json"
+AUTH_DB_PATH = Path(os.environ.get("TRACKFLOW_AUTH_DB",
+                    DEFAULT_AUTH_DB_PATH)).expanduser().resolve()
 
 
 def get_auth_db() -> TinyDB:

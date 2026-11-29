@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 
 const TOKEN_STORAGE_KEY = "trackflow_access_token";
 
+/** Public API paths are served through Next's same-origin reverse proxy. */
+export function apiUrl(path: string): string {
+  return `/api${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 /** Store the access token in the browser. */
 export function saveToken(token: string): void {
   if (typeof window === "undefined") return;
