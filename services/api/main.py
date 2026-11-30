@@ -2,6 +2,7 @@
 
 import csv
 import os
+import re
 import secrets
 from collections import OrderedDict
 from pathlib import Path
@@ -11,6 +12,8 @@ from threading import Lock
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from fastapi import Request
+from fastapi.responses import JSONResponse
 
 from packages.incident_analyzer.exporter import export_metrics
 from packages.incident_analyzer.metrics import calculate_metrics
@@ -20,6 +23,7 @@ from services.api.routes.auth import router as auth_router
 from services.api.routes.users import router as users_router
 from services.api.routes.profiles import router as profiles_router
 from services.api.routes.records import router as records_router
+from services.api.routes.incidents import incident_auth_dependency, router as incident_manager_router
 from services.api.auth import get_current_user
 
 
@@ -32,12 +36,25 @@ def allowed_origins() -> list[str]:
     if codespace_name:
         domain = os.environ.get(
             "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
-        origins.append(f"https://{codespace_name}-3000.{domain}")
+        origins.extend(
+            f"https://{codespace_name}-{port}.{domain}"
+            for port in ("3000", "3001", "4173")
+        )
     origins.extend(
         origin.strip() for origin in os.environ.get("TRACKFLOW_CORS_ORIGINS", "").split(",")
         if origin.strip() and origin.strip() != "*"
     )
     return origins
+
+
+def codespace_origin_regex() -> str | None:
+    """Match forwarded frontend ports for this Codespace only."""
+    codespace_name = os.environ.get("CODESPACE_NAME")
+    if not codespace_name:
+        return None
+    domain = os.environ.get(
+        "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    return rf"https://{re.escape(codespace_name)}-\d+\.{re.escape(domain)}"
 
 
 app = FastAPI(title="TrackFlow API")
@@ -46,16 +63,30 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(records_router)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["*"],
+    # Codespaces forwarded-port hostnames vary by frontend tool/port; permit
+    # only forwarded ports belonging to this Codespace.
+    allow_origin_regex=codespace_origin_regex(),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Analysis-ID"],
     expose_headers=["Content-Disposition"],
 )
 app.state.incident_results = OrderedDict()
 app.state.incident_results_lock = Lock()
 MAX_INCIDENT_RESULTS = 100
+
+
+def _max_incident_results() -> int:
+    # Preserve the original bounded cache policy without coupling it to the
+    # manager router's dynamic configuration.
+    return 100
 
 
 @app.post("/api/incidents/analyze")
@@ -88,7 +119,7 @@ def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depend
         while analysis_id in app.state.incident_results:
             analysis_id = secrets.token_urlsafe(32)
         app.state.incident_results[analysis_id] = metrics
-        if len(app.state.incident_results) > MAX_INCIDENT_RESULTS:
+        if len(app.state.incident_results) > _max_incident_results():
             app.state.incident_results.popitem(last=False)
     return {
         "analysis_id": analysis_id,
@@ -124,3 +155,6 @@ def export_incidents(analysis_id: str | None = Header(default=None, alias="X-Ana
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="results.csv"'},
     )
+
+
+app.include_router(incident_manager_router)
