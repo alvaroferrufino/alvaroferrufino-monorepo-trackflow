@@ -88,3 +88,29 @@ def test_legacy_defaults_are_normalized_and_put_preserves_status_stage(client):
 def test_records_requires_auth():
     from services.api.main import app
     assert TestClient(app).get("/records").status_code == 401
+
+
+def test_record_validation_pagination_and_not_found(client):
+    invalid = client.post("/records", json=record_payload(experience_years=51))
+    assert invalid.status_code == 422
+    first = client.post("/records", json=record_payload()).json()
+    client.post("/records", json=record_payload(email="second@example.com"))
+
+    page = client.get("/records?page=2&limit=1").json()
+    assert page["total"] == 2
+    assert len(page["data"]) == 1
+    assert client.get("/records/not-a-record").status_code == 404
+    assert client.patch(
+        f"/records/{first['id']}", json={"position": "Ignored"}).status_code == 422
+
+
+def test_note_validation_and_missing_note(client):
+    record = client.post("/records", json=record_payload()).json()
+    assert client.post(f"/records/{record['id']}/notes", json={
+        "author": "", "content": "Contactar"
+    }).status_code == 422
+    assert client.delete(
+        f"/records/{record['id']}/notes/missing").status_code == 404
+    assert client.post("/records/missing/notes", json={
+        "author": "HR", "content": "Contactar"
+    }).status_code == 404

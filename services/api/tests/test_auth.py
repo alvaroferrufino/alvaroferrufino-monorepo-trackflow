@@ -80,6 +80,66 @@ def test_authentication_failures_and_expired_token(client):
         "/auth/login", json={"email": "user@example.com", "password": "wrong-password"}).status_code == 401
 
 
+def test_login_unknown_inactive_and_empty_credentials(client):
+    register(client)
+    from services.api.auth_database import users_table
+    from tinydb import Query
+
+    users_table().update({"is_active": False},
+                         Query().email == "user@example.com")
+    inactive = client.post("/auth/login", json={
+        "email": "user@example.com", "password": "secret-pass-123"})
+    missing = client.post("/auth/login", json={
+        "email": "missing@example.com", "password": "secret-pass-123"})
+    empty_password = client.post("/auth/login", json={
+        "email": "user@example.com", "password": ""})
+
+    assert inactive.status_code == missing.status_code == 401
+    assert inactive.json() == missing.json()
+    assert empty_password.status_code in {401, 422}
+
+
+def test_auth_identity_and_profile_update_limits(client):
+    register(client, name="Recruiter",
+             phone="+34910000000", address="Zaragoza")
+    headers = {"Authorization": f"Bearer {token_for(client)}"}
+
+    me = client.get("/auth/me", headers=headers)
+    profile = client.get("/profiles/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["email"] == "user@example.com"
+    assert me.json()["profile"]["name"] == "Recruiter"
+    assert profile.status_code == 200
+
+    # An empty update is a valid no-op; explicit null clears optional contact data.
+    unchanged = client.put("/profiles/me", headers=headers, json={})
+    cleared = client.put("/profiles/me", headers=headers, json={"phone": None})
+    assert unchanged.status_code == cleared.status_code == 200
+    assert cleared.json()["phone"] is None
+    assert client.get("/profiles/me").status_code == 401
+
+
+def test_change_password_accepts_same_current_password(client):
+    register(client)
+    headers = {"Authorization": f"Bearer {token_for(client)}"}
+    response = client.post("/auth/change-password", headers=headers, json={
+        "current_password": "secret-pass-123",
+        "new_password": "secret-pass-123",
+    })
+
+    assert response.status_code == 200
+    assert client.post("/auth/login", json={
+        "email": "user@example.com", "password": "secret-pass-123"}).status_code == 200
+
+
+def test_login_rejects_malformed_email_and_profile_requires_auth(client):
+    malformed = client.post("/auth/login", json={
+        "email": "not-an-email", "password": "secret-pass-123"})
+    assert malformed.status_code == 422
+    assert client.put(
+        "/profiles/me", json={"name": "Unauthenticated"}).status_code == 401
+
+
 def test_user_access_control_and_admin_role_changes(client):
     first = register(client)
     register(client, "other@example.com")

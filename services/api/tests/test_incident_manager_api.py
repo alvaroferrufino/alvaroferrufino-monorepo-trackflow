@@ -132,6 +132,34 @@ class IncidentManagerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["detail"]["field"], "status")
 
+    def test_rejects_unsupported_fields_and_missing_status(self):
+        unsupported = self.client.post(
+            "/api/incidents", json=self.payload(priority="urgent"), headers=self.headers)
+        assert unsupported.status_code == 400
+        assert unsupported.json()["detail"]["field"] == "priority"
+
+        incident = self.client.post(
+            "/api/incidents", json=self.payload(), headers=self.headers).json()
+        missing_status = self.client.patch(
+            f"/api/incidents/{incident['id']}/status", json={}, headers=self.headers)
+        assert missing_status.status_code == 400
+        assert missing_status.json()["detail"]["field"] == "status"
+
+    def test_incident_summary_counts_multiple_operational_groups(self):
+        self.client.post("/api/incidents", json=self.payload(),
+                         headers=self.headers)
+        second = self.client.post("/api/incidents", json=self.payload(
+            title="Late pickup", category="delivery_failure", origin="customer", branch="central"
+        ), headers=self.headers)
+        self.assertEqual(second.status_code, 201, second.text)
+
+        summary = self.client.get(
+            "/api/incidents/summary", headers=self.headers).json()
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(summary["status"]["open"], 2)
+        self.assertEqual(summary["category"]["delivery_failure"], 1)
+        self.assertEqual(summary["origin"]["customer"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

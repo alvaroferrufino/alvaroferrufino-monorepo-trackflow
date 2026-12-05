@@ -75,3 +75,23 @@ def test_create_filter_update_and_delete(client):
 def test_rejects_invalid_create_payload(client, changes):
     assert client.post("/suppliers", json=payload(**changes)
                        ).status_code == 422
+
+
+def test_supplier_filter_no_match_and_missing_updates(client):
+    client.post("/suppliers", json=payload())
+    assert client.get("/suppliers?country=Spain").json() == []
+    assert client.get("/suppliers?category=packaging_materials").json() == []
+    assert client.patch("/suppliers/999/rate", json={
+        "rate_per_shipment": 4.0
+    }).status_code == 404
+    assert client.patch("/suppliers/999/status", json={
+        "status": "suspended"
+    }).status_code == 404
+
+
+def test_supplier_writes_require_auth(client):
+    from services.api.main import app
+
+    with TestClient(app) as anonymous_client:
+        response = anonymous_client.post("/suppliers", json=payload())
+    assert response.status_code == 401
