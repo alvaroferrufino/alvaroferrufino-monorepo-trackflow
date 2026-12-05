@@ -23,6 +23,11 @@ seed = "services.api.seed:seed"
 [tool.uv]
 package = true
 
+[tool.pytest.ini_options]
+filterwarnings = [
+    'ignore:Using `httpx` with `starlette\.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning',
+]
+
 [tool.setuptools.packages.find]
 include = ["services*", "packages*"]
 
