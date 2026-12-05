@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="trackflow-api-base-url" content="" />
+  <meta name="theme-color" content="#202c29" />
+  <title>Registrar salida | TrackFlow</title>
+  <link rel="stylesheet" href="../../../../styles.css" />
+  <link rel="stylesheet" href="../../inventory.css" />
+  <link rel="stylesheet" href="../../inventory-extra.css" />
+  <script defer src="../../../../lib/api-config.js"></script>
+  <script defer src="../../../../lib/auth.js"></script>
+  <script defer src="../../../../lib/inventory-api.js"></script>
+  <script defer src="./outbound.js"></script>
+</head>
+<body>
+  <div class="inventory-shell">
+    <aside class="inventory-sidebar" aria-label="Navegación principal">
+      <a class="inventory-brand" href="../../../../">trackflow<span>.</span><small>OPERATIONS</small></a>
+      <p class="inventory-nav-label">INVENTARIO</p>
+      <nav aria-label="Inventario">
+        <a class="inventory-nav-link" href="../../products/">Productos / SKUs</a>
+        <a class="inventory-nav-link" href="../inbound/">Registrar entrada</a>
+        <a class="inventory-nav-link active" href="./" aria-current="page">Registrar salida</a>
+        <a class="inventory-nav-link" href="../">Historial de órdenes</a>
+      </nav>
+      <p class="inventory-nav-label">HERRAMIENTAS</p>
+      <nav aria-label="Herramientas"><a class="inventory-nav-link" href="../../../../suppliers.html">Directorio de Proveedores</a><a class="inventory-nav-link" href="../../../../incident-manager.html">Gestor de Incidencias</a></nav>
+      <a class="inventory-back" href="../../../../">← Volver al backoffice</a>
+    </aside>
+    <main class="inventory-main">
+      <header class="inventory-topbar"><span>Operaciones / Inventario / Salidas</span><span class="inventory-badge">DESPACHO O PÉRDIDA</span></header>
+      <section class="inventory-content">
+        <div class="inventory-heading"><div><span class="inventory-eyebrow">MOVIMIENTO DE STOCK</span><h1>Registrar salida</h1><p>Autoriza un despacho o registra una pérdida confirmada.</p></div><div class="inventory-actions"><a class="inventory-primary-link light" href="../../products/">Ver productos</a><a class="inventory-primary-link light" href="../">Ver historial</a></div></div>
+        <div id="outbound-status" class="inventory-message" role="status" aria-live="polite">Cargando SKUs disponibles…</div>
+        <section class="inbound-panel" aria-labelledby="outbound-title">
+          <h2 id="outbound-title">Datos de la salida</h2>
+          <form id="outbound-form" novalidate>
+            <label for="article-select">Artículo <span aria-hidden="true">*</span></label>
+            <select id="article-select" required disabled><option value="">Cargando productos…</option></select>
+            <label for="article-code">Código de artículo</label>
+            <input id="article-code" type="text" readonly aria-readonly="true" />
+            <label for="size-select">Talla</label>
+            <select id="size-select" disabled hidden><option value="">Selecciona una talla</option></select>
+            <small id="size-status" class="field-hint" aria-live="polite">Selecciona un artículo.</small>
+            <label for="warehouse-select">Almacén <span aria-hidden="true">*</span></label>
+            <select id="warehouse-select" required disabled><option value="">Selecciona un almacén</option></select>
+            <p id="stock-available" class="selected-product" aria-live="polite">Selecciona artículo, talla (si aplica) y almacén para consultar su stock actual.</p>
+            <label for="quantity">Cantidad <span aria-hidden="true">*</span></label>
+            <input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" required aria-describedby="quantity-error quantity-warning" />
+            <small id="quantity-warning" class="quantity-warning" role="status" aria-live="polite" hidden></small>
+            <small id="quantity-error" class="field-error" role="alert" aria-live="polite" hidden></small>
+            <label for="exit-type">Tipo de salida <span aria-hidden="true">*</span></label>
+            <select id="exit-type" name="exit_type" required><option value="dispatch">Despacho a cliente</option><option value="loss">Pérdida confirmada</option></select>
+            <div id="tracking-field"><label for="tracking-number">Número de seguimiento <span aria-hidden="true">*</span></label><input id="tracking-number" name="tracking_number" type="text" maxlength="120" autocomplete="off" /></div>
+            <label for="outbound-document-file">Adjuntar documento <span aria-hidden="true">(opcional)</span></label>
+            <input id="outbound-document-file" name="document_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.csv,application/pdf,image/*,text/csv" aria-describedby="outbound-document-help" />
+            <small id="outbound-document-help">Formatos aceptados: PDF, imágenes o CSV. El archivo es opcional y no se envía en la orden de inventario.</small>
+            <p id="outbound-document-name" class="selected-product" aria-live="polite">No hay archivo adjunto.</p>
+            <div id="submit-message" class="inventory-message" role="status" aria-live="polite" hidden></div>
+            <button id="submit-button" class="inventory-submit" type="submit" disabled>Registrar salida</button>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="trackflow-api-base-url" content="" />
+  <meta name="theme-color" content="#202c29" />
+  <title>Historial de órdenes | TrackFlow</title>
+  <link rel="stylesheet" href="../../../styles.css" />
+  <link rel="stylesheet" href="../inventory.css" />
+  <link rel="stylesheet" href="../inventory-extra.css" />
+  <script defer src="../../../lib/api-config.js"></script>
+  <script defer src="../../../lib/auth.js"></script>
+  <script defer src="../../../lib/inventory-api.js"></script>
+  <script defer src="./orders.js"></script>
+</head>
+<body>
+  <div class="inventory-shell">
+    <aside class="inventory-sidebar" aria-label="Navegación principal">
+      <a class="inventory-brand" href="../../../">trackflow<span>.</span><small>OPERATIONS</small></a>
+      <p class="inventory-nav-label">INVENTARIO</p>
+      <nav aria-label="Inventario">
+        <a class="inventory-nav-link" href="../products/">Productos / SKUs</a>
+        <a class="inventory-nav-link" href="./inbound/">Registrar entrada</a>
+        <a class="inventory-nav-link" href="./outbound/">Registrar salida</a>
+        <a class="inventory-nav-link active" href="./" aria-current="page">Historial de órdenes</a>
+      </nav>
+      <p class="inventory-nav-label">HERRAMIENTAS</p>
+      <nav aria-label="Herramientas"><a class="inventory-nav-link" href="../../../suppliers.html">Directorio de Proveedores</a><a class="inventory-nav-link" href="../../../incident-manager.html">Gestor de Incidencias</a></nav>
+      <a class="inventory-back" href="../../../">← Volver al backoffice</a>
+    </aside>
+    <main class="inventory-main">
+      <header class="inventory-topbar"><span>Operaciones / Inventario / Historial</span><span class="inventory-badge">SOLO LECTURA</span></header>
+      <section class="inventory-content">
+        <div class="inventory-heading"><div><span class="inventory-eyebrow">TRAZABILIDAD DE STOCK</span><h1>Historial de órdenes</h1><p>Movimientos de entrada y salida devueltos por la API.</p></div></div>
+        <div id="orders-status" class="inventory-message" role="status" aria-live="polite">Cargando historial…</div>
+        <div class="inventory-table-wrap"><table class="inventory-table orders-table"><thead><tr><th>Tipo</th><th>SKU</th><th>Producto</th><th>Almacén</th><th>Cantidad</th><th>Referencia / seguimiento</th><th>Fecha de creación</th><th>user_uuid</th></tr></thead><tbody id="orders-rows"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

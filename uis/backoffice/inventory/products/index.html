@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="trackflow-api-base-url" content="" />
+  <meta name="theme-color" content="#202c29" />
+  <title>Productos e inventario | TrackFlow</title>
+  <link rel="stylesheet" href="../../styles.css" />
+  <link rel="stylesheet" href="../inventory.css" />
+  <script defer src="../../lib/api-config.js"></script>
+  <script defer src="../../lib/auth.js"></script>
+  <script defer src="../../lib/inventory-api.js"></script>
+  <script defer src="./products.js"></script>
+</head>
+<body>
+  <div class="inventory-shell">
+    <aside class="inventory-sidebar" aria-label="Navegación principal">
+      <a class="inventory-brand" href="../../../../">trackflow<span>.</span><small>OPERATIONS</small></a>
+      <p class="inventory-nav-label">INVENTARIO</p>
+      <nav aria-label="Inventario">
+        <a class="inventory-nav-link active" href="./" aria-current="page">Productos / SKUs</a>
+        <a class="inventory-nav-link" href="../orders/inbound/">Registrar entrada</a>
+        <a class="inventory-nav-link" href="../orders/outbound/">Registrar salida</a>
+        <a class="inventory-nav-link" href="../orders/">Historial de órdenes</a>
+      </nav>
+      <p class="inventory-nav-label">HERRAMIENTAS</p>
+      <nav aria-label="Herramientas"><a class="inventory-nav-link" href="../../../../suppliers.html">Directorio de Proveedores</a><a class="inventory-nav-link" href="../../../../incident-manager.html">Gestor de Incidencias</a></nav>
+      <a class="inventory-back" href="../../../../">← Volver al backoffice</a>
+    </aside>
+    <main class="inventory-main">
+      <header class="inventory-topbar"><span>Operaciones / Inventario</span><span class="inventory-badge">LA · ZGZ</span></header>
+      <section class="inventory-content">
+        <div class="inventory-heading"><div><span class="inventory-eyebrow">CONTROL DE EXISTENCIAS</span><h1>Productos / SKUs</h1><p>Stock disponible por SKU y almacén. El stock procede de la API.</p></div><div class="inventory-actions"><a class="inventory-primary-link" href="../orders/inbound/">＋ Registrar entrada</a><a class="inventory-primary-link secondary" href="../orders/outbound/">− Registrar salida</a></div></div>
+        <div id="products-status" class="inventory-message" role="status" aria-live="polite">Cargando productos…</div>
+        <div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>Producto</th><th>SKU</th><th>Cliente</th><th>Categoría</th><th>Almacén</th><th>Stock actual</th><th>Acciones</th></tr></thead><tbody id="products-rows"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

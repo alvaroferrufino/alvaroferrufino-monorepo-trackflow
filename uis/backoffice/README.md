@@ -1,6 +1,6 @@
 # Backoffice de TrackFlow
 
-Interfaz web estática del Analizador de Incidencias. Envía archivos CSV a la API de TrackFlow, muestra sus métricas y errores de validación y permite descargar el último resultado en CSV. La navegación está preparada para el backoffice operativo; no incluye autenticación en esta fase.
+Interfaz web estática del Analizador de Incidencias. Envía archivos CSV a la API de TrackFlow, muestra sus métricas y errores de validación y permite descargar el último resultado en CSV. Se mantiene el stack HTML/CSS/JS estático. La autenticación compartida y el contrato de inventario se preparan en `lib/`; las páginas completas de inventario quedan fuera de este incremento.
 
 También incluye el **Directorio de Proveedores** en `suppliers.html`, conectado a los endpoints FastAPI `/suppliers`. La página permite filtrar por país y categoría, registrar proveedores, actualizar tarifas y activar/suspender desde el listado. La API responde con errores visibles en la interfaz; las altas respetan las validaciones de moneda, tarifa y categorías del backend.
 
@@ -21,3 +21,7 @@ En GitHub Codespaces, abre el puerto reenviado `3000`; el cliente cambia automá
 El selector y la zona de arrastre envían el archivo inmediatamente. Los errores aparecen en pantalla; el último análisis correcto de la pestaña permanece visible si una solicitud falla. La descarga usa su identificador de análisis, sin verse afectada por otras pestañas o usuarios. El identificador se pierde al recargar la página; la API conserva hasta 100 análisis en memoria y los pierde al reiniciar.
 
 Comprueba la selección de URL con `node --test uis/backoffice/tests/api-url.test.cjs`.
+
+### Sesión y API de inventario
+
+`login.html` autentica contra `POST /auth/login`. Las rutas de inventario deben incluir `lib/auth.js` y ejecutar `TrackFlowAuth.guard()` antes de renderizar contenido. El módulo `lib/inventory-api.js` centraliza las llamadas `/inventory`, adjunta el Bearer y normaliza errores. La URL se detecta para localhost/Codespaces o se configura en `window.TRACKFLOW_API_BASE_URL` / `localStorage` (`trackflow-api-base-url`). Para configuración local, copia `.env.example` como referencia; el HTML estático no carga variables `.env` automáticamente.
