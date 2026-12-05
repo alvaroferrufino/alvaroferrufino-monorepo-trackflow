@@ -50,7 +50,9 @@ async function responseError(response) {
     if (Array.isArray(body.detail)) {
       return body.detail.map((item) => `${item.loc?.slice(1).join(" → ") || "Dato"}: ${item.msg}`).join(". ");
     }
-  } catch {}
+  } catch {
+    console.warn("La API devolvió un error que no se pudo interpretar (proveedores).");
+  }
   return `La operación no se pudo completar (HTTP ${response.status}).`;
 }
 function makeCell(text, className) {

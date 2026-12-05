@@ -1,6 +1,7 @@
 """TrackFlow API for incident analysis."""
 
 import csv
+import logging
 import os
 import re
 import secrets
@@ -58,6 +59,7 @@ def codespace_origin_regex() -> str | None:
 
 
 app = FastAPI(title="TrackFlow API")
+logger = logging.getLogger(__name__)
 app.include_router(suppliers_router)
 app.include_router(auth_router)
 app.include_router(users_router)
@@ -67,6 +69,8 @@ app.include_router(records_router)
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    logger.error("Unhandled API exception", exc_info=(
+        _exc.__class__, _exc, _exc.__traceback__))
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 app.add_middleware(
     CORSMiddleware,
@@ -112,7 +116,7 @@ def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depend
                 status_code=400, detail="El archivo debe estar codificado en UTF-8") from error
         except (csv.Error, ValueError) as error:
             raise HTTPException(
-                status_code=400, detail=f"CSV inválido: {error}") from error
+                status_code=400, detail="CSV inválido: revisa la cabecera y el formato del archivo") from error
 
     with app.state.incident_results_lock:
         analysis_id = secrets.token_urlsafe(32)

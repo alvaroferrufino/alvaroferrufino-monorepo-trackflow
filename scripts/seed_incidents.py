@@ -63,8 +63,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         seed(args.csv)
-    except (OSError, UnicodeError, ValueError) as error:
-        print(f"No se pudo completar el seed: {error}", file=sys.stderr)
+    except (OSError, UnicodeError, ValueError):
+        print("No se pudo completar el seed. Comprueba el CSV y los permisos de almacenamiento.", file=sys.stderr)
         return 1
     return 0
 

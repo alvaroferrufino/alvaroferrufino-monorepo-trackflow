@@ -156,26 +156,26 @@ def request_password_reset(email: str, ip_address: str | None) -> None:
         )
         return
 
+    ttl = reset_token_ttl_minutes()
+    raw_token = secrets.token_urlsafe(32)
+    created_at = now.isoformat()
+    expires_at = (now + timedelta(minutes=ttl)).isoformat()
+    digest = token_digest(raw_token)
+    # Invalidate older active tokens before persisting the new one.
+    previous = reset_tokens_table().search(
+        (Query().user_id == str(user.doc_id)) & (Query().status == "active")
+    )
+    for item in previous:
+        update_reset_token_record(item["token_hash"], {
+            "status": "invalidated", "invalidated_at": created_at,
+        })
+    create_reset_token_record(
+        token_hash=digest, user_id=str(user.doc_id), email=normalized_email,
+        created_at=created_at, expires_at=expires_at,
+    )
     try:
-        ttl = reset_token_ttl_minutes()
-        raw_token = secrets.token_urlsafe(32)
-        created_at = now.isoformat()
-        expires_at = (now + timedelta(minutes=ttl)).isoformat()
-        digest = token_digest(raw_token)
-        # Invalidate older active tokens before persisting the new one.
-        previous = reset_tokens_table().search(
-            (Query().user_id == str(user.doc_id)) & (Query().status == "active")
-        )
-        for item in previous:
-            update_reset_token_record(item["token_hash"], {
-                "status": "invalidated", "invalidated_at": created_at,
-            })
-        create_reset_token_record(
-            token_hash=digest, user_id=str(user.doc_id), email=normalized_email,
-            created_at=created_at, expires_at=expires_at,
-        )
         send_reset_email(normalized_email, raw_token, ttl)
-    except Exception:
+    except (ResendConfigurationError, httpx.HTTPError):
         # Avoid revealing provider/configuration details via public response.
         password_audit_table().update(
             {"user_id": str(user.doc_id), "result": "delivery_failed"},
