@@ -116,7 +116,7 @@ def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depend
                 status_code=400, detail="El archivo debe estar codificado en UTF-8") from error
         except (csv.Error, ValueError) as error:
             raise HTTPException(
-                status_code=400, detail="CSV inválido: revisa el formato y las columnas del archivo") from error
+                status_code=400, detail="CSV inválido: revisa la cabecera y el formato del archivo") from error
 
     with app.state.incident_results_lock:
         analysis_id = secrets.token_urlsafe(32)
