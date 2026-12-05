@@ -15,6 +15,7 @@ def client(tmp_path, monkeypatch):
                        "test-only-secret-key-that-is-long-enough")
     monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
     import importlib
+    import services.api.database as database
     import services.api.auth_database as auth_database
     import services.api.auth_service as auth_service
     import services.api.auth as auth
@@ -22,6 +23,9 @@ def client(tmp_path, monkeypatch):
     import services.api.routes.users as users_routes
     import services.api.routes.profiles as profiles_routes
     import services.api.main as main
+    # ``database`` may have been imported before this fixture set the env var.
+    # Patch the resolved path too, so this test can never write repository data.
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "suppliers.json")
     importlib.reload(auth_database)
     importlib.reload(auth_service)
     importlib.reload(auth)
