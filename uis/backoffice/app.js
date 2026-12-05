@@ -68,7 +68,9 @@ async function responseError(response) {
   try {
     const body = await response.json();
     if (typeof body.detail === "string") return body.detail;
-  } catch {}
+  } catch {
+    console.warn("La API devolvió un error que no se pudo interpretar (análisis).");
+  }
   return `La operación no se pudo completar (HTTP ${response.status}).`;
 }
 

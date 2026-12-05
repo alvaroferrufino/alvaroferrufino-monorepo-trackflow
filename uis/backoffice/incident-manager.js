@@ -84,7 +84,9 @@ async function api(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {...options, headers:{...authHeaders(Boolean(options.body)), ...(options.headers || {})}});
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
-    try { error.payload = await response.json(); } catch {}
+    try { error.payload = await response.json(); } catch {
+      console.warn("La API devolvió un error que no se pudo interpretar (incidencias).");
+    }
     error.status = response.status;
     throw error;
   }

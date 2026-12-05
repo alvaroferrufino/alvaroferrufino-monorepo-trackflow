@@ -18,8 +18,9 @@ def main() -> int:
     arguments = argument_parser.parse_args()
     try:
         metrics = calculate_metrics(parse_incidents(arguments.csv))
-    except (OSError, UnicodeError, ValueError) as error:
-        print(f"Error al leer el CSV: {error}", file=sys.stderr)
+    except (OSError, UnicodeError, ValueError):
+        print("Error al leer el CSV. Comprueba el archivo y su formato.",
+              file=sys.stderr)
         return 1
 
     total = metrics.valid_total + metrics.invalid_total
@@ -80,9 +81,9 @@ def main() -> int:
         if answer == "y":
             try:
                 export_metrics(metrics, "results.csv")
-            except OSError as error:
+            except OSError:
                 print(
-                    f"Error al exportar results.csv: {error}", file=sys.stderr)
+                    "Error al exportar results.csv. Comprueba los permisos y el espacio disponible.", file=sys.stderr)
                 return 1
             print("Resultados exportados a results.csv")
             return 0
