@@ -5,6 +5,7 @@ dist/
 *.egg-info/
 .DS_Store
 uis/talent-pipeline-tracker/.env.local
+uis/backoffice/.env.local
 services/api/.env.local
 services/api/data/*.json
 uis/talent-pipeline-tracker/test-results/

@@ -1,0 +1,316 @@
+# BRIEFING — Hito 5: Backoffice — Interfaz de Gestión de Inventario
+
+## Empresa: TrackFlow
+
+**Ruta del briefing:** `Briefing/briefing-hito-15-backoffice`
+**Ámbito de código:** `uis/backoffice` (frontend). No se modifica `services/`: la API `/inventory` ya existe (`services/api/routes/inventory.py`) y este hito la consume.
+**Nombre del hito:** Hito 5 — Backoffice: Interfaz de Gestión de Inventario.
+
+---
+
+## Tu Empresa
+
+**TrackFlow** es una empresa de logística de último kilómetro y gestión de almacenes con operaciones en Los Ángeles (EE.UU.) y Zaragoza (España). Su negocio principal es gestionar el inventario de almacén en nombre de marcas de e-commerce — moda, electrónica y cosmética — que externalizan toda su operación logística.
+
+Cada unidad de producto que pasa por los almacenes de TrackFlow debe registrarse con precisión: cuando llega de la marca cliente, y cuando sale hacia la entrega al cliente final. Una discrepancia en el stock es un problema contractual, no solo interno. Los clientes esperan exactitud en tiempo real.
+
+Hasta ahora, cada almacén ha utilizado un sistema diferente (un WMS comercial y una hoja de cálculo avanzada) sin una capa de datos compartida. **Andrés Kim (CTO)** ha escalado esto a hito prioritario.
+
+> **Contexto previo — Ticket Linear TRK-0341 (Andrés Kim, CTO), hito backend ya entregado:**
+> "Una 'entrada de stock' es una recepción de mercancía de una marca cliente. Una 'salida de stock' es un despacho para un envío a cliente o una pérdida confirmada. El stock siempre se calcula — entradas menos salidas — nunca se establece directamente. Todas las rutas bajo `/inventory`. La autenticación se queda en TinyDB."
+
+---
+
+## Objetivo del Hito
+
+La API de inventario unificada (`/inventory`) ya expone los SKUs de ambos almacenes (`LA` y `ZGZ`), las recepciones (`StockEntry`) y las salidas (`StockExit`). Falta la **interfaz interna en `uis/backoffice`** para que los operarios de almacén registren recepciones, los coordinadores logísticos autoricen despachos o pérdidas, y cualquier usuario autenticado consulte el stock actual y el historial de movimientos, sin recurrir a hojas de cálculo ni al WMS comercial.
+
+Esta especificación fija el contrato, las reglas de negocio y los requisitos de la interfaz **antes** de construir las páginas.
+
+---
+
+## Entidades del Contrato (nombres exactos)
+
+Usa estos nombres exactamente en tipos, formularios, etiquetas técnicas y llamadas a la API. No renombres campos en el cliente (`sku_id`, `exit_type`, `tracking_number`, `user_uuid`, `current_stock`, `warehouse`).
+
+### `SKU` (equivale a `Product` del README)
+
+| Campo           | Tipo       | Notas                                                                                                              |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `id`            | `int` (PK) | Autoincremental                                                                                                    |
+| `name`          | `str`      | Descripción del producto, ej.: `"Zapatilla blanca clásica - Talla 42"`                                             |
+| `sku`           | `str`      | Código asignado por el cliente, ej.: `"CLT-SNK-W-42"`                                                              |
+| `client_name`   | `str`      | La marca propietaria de este SKU, ej.: `"PureStep Footwear"`                                                       |
+| `category`      | `str`      | `"fashion"`, `"electronics"` o `"cosmetics"`                                                                       |
+| `warehouse`     | `str`      | `"LA"` (Los Ángeles) o `"ZGZ"` (Zaragoza)                                                                          |
+| `current_stock` | `int`      | **Campo calculado — no almacenado.** Derivado de los movimientos de stock. Incluir solo en el schema de respuesta. |
+
+### `StockEntry` (equivale a `InboundOrder` del README)
+
+Una recepción de mercancía: un envío de una marca cliente llega a un almacén de TrackFlow.
+
+| Campo        | Tipo             | Notas                                                                  |
+| ------------ | ---------------- | ---------------------------------------------------------------------- |
+| `id`         | `int` (PK)       | Autoincremental                                                        |
+| `sku_id`     | `int` (FK → SKU) |                                                                        |
+| `quantity`   | `int`            | Unidades recibidas                                                     |
+| `reference`  | `str`            | Referencia de despacho del cliente (p. ej., número de orden de compra) |
+| `warehouse`  | `str`            | `"LA"` o `"ZGZ"` — almacén receptor                                    |
+| `created_at` | `datetime`       | Se establece automáticamente al crear                                  |
+| `user_uuid`  | `str`            | UUID del operario de almacén que confirmó la recepción (de TinyDB)     |
+
+### `StockExit` (equivale a `OutboundOrder` del README)
+
+Un despacho: las unidades salen del almacén para una entrega a cliente o se dan de baja como pérdida.
+
+| Campo             | Tipo             | Notas                                                                                    |
+| ----------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| `id`              | `int` (PK)       | Autoincremental                                                                          |
+| `sku_id`          | `int` (FK → SKU) |                                                                                          |
+| `quantity`        | `int`            | Unidades despachadas o dadas de baja                                                     |
+| `exit_type`       | `str`            | `"dispatch"` (envío a cliente) o `"loss"` (discrepancia o daño confirmado)               |
+| `tracking_number` | `str \| None`    | Número de seguimiento del transportista si `exit_type = "dispatch"`. Nulo para pérdidas. |
+| `warehouse`       | `str`            | `"LA"` o `"ZGZ"`                                                                         |
+| `created_at`      | `datetime`       | Se establece automáticamente al crear                                                    |
+| `user_uuid`       | `str`            | UUID del coordinador logístico que autorizó la salida (de TinyDB)                        |
+
+---
+
+## Contrato de la API que consume la UI
+
+Todos los endpoints viven bajo `/inventory` (router en `services/api/routes/inventory.py`, schemas en `services/api/inventory_schemas.py`). Valores válidos: `warehouse` ∈ `"LA" | "ZGZ"`, `category` ∈ `"fashion" | "electronics" | "cosmetics"`, `exit_type` ∈ `"dispatch" | "loss"`.
+
+| Método | Ruta                         | Auth en la API | Uso en este hito                                      |
+| ------ | ---------------------------- | -------------- | ----------------------------------------------------- |
+| `GET`  | `/inventory/products`        | Pública        | Listado de SKUs con `current_stock` y selector de SKU |
+| `POST` | `/inventory/orders/inbound`  | Bearer (JWT)   | Registrar recepción (`StockEntry`)                    |
+| `POST` | `/inventory/orders/outbound` | Bearer (JWT)   | Registrar despacho o pérdida (`StockExit`)            |
+| `GET`  | `/inventory/orders`          | Pública        | Historial de solo lectura de movimientos              |
+| `POST` | `/inventory/products`        | Bearer (JWT)   | **Fuera de alcance** de la UI en este hito            |
+| `GET`  | `/inventory/products/{id}`   | Pública        | Opcional: refrescar el stock de un único SKU          |
+
+Aunque las lecturas sean públicas en la API, la UI las trata como **rutas autenticadas** y envía siempre `Authorization: Bearer <token>`.
+
+### `GET /inventory/products`
+
+Sin parámetros. Respuesta `200`: lista de `SKUResponse`.
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Zapatilla blanca clásica - Talla 42",
+    "sku": "CLT-SNK-W-42",
+    "client_name": "PureStep Footwear",
+    "category": "fashion",
+    "warehouse": "LA",
+    "current_stock": 32
+  }
+]
+```
+
+Cada fila es un SKU **ligado a un único almacén**; `current_stock` ya está calculado para ese `warehouse`.
+
+### `POST /inventory/orders/inbound`
+
+Request (`StockEntryCreate`): `sku_id: int`, `quantity: int` (> 0), `reference: str` (no vacío), `warehouse: "LA" | "ZGZ"`. **No se envía `user_uuid`**: lo fija la API a partir del token.
+
+Respuesta `201` (`StockEntryResponse`): `id`, `sku_id`, `quantity`, `reference`, `warehouse`, `created_at` (ISO 8601), `user_uuid`.
+
+Errores: `401` sin token o token inválido/caducado; `404` con `detail: "SKU not found for warehouse"` si el SKU no existe o su almacén no coincide con `warehouse`; `422` por validación (cantidad ≤ 0, `reference` vacía, `warehouse` inválido).
+
+### `POST /inventory/orders/outbound`
+
+Request (`StockExitCreate`): `sku_id: int`, `quantity: int` (> 0), `exit_type: "dispatch" | "loss"`, `tracking_number: str | null`, `warehouse: "LA" | "ZGZ"`. **No se envía `user_uuid`**.
+
+- `exit_type = "dispatch"` ⇒ `tracking_number` obligatorio y no vacío.
+- `exit_type = "loss"` ⇒ `tracking_number` debe ser `null` (la UI no debe enviarlo ni como cadena vacía).
+
+Respuesta `201` (`StockExitResponse`): `id`, `sku_id`, `quantity`, `exit_type`, `tracking_number` (`str | null`), `warehouse`, `created_at`, `user_uuid`.
+
+Errores: `400` con `detail: "Insufficient stock for SKU '{sku}'. Available: {available}, requested: {quantity}."` si la cantidad supera el stock disponible del almacén; `401`; `404` con `detail: "SKU not found for warehouse"`; `422` por validación (incluye `dispatch` sin `tracking_number` o `loss` con `tracking_number`). Los `detail` de `422` son una lista de objetos de FastAPI (`loc`, `msg`, `type`), no una cadena.
+
+### `GET /inventory/orders`
+
+Sin parámetros, sin paginación ni filtros en servidor. Respuesta `200`: lista de `StockMovementResponse` **ordenada por `created_at` descendente**.
+
+```json
+[
+  {
+    "movement_type": "exit",
+    "sku": {
+      "name": "Zapatilla blanca clásica - Talla 42",
+      "sku": "CLT-SNK-W-42",
+      "client_name": "PureStep Footwear",
+      "category": "fashion",
+      "warehouse": "LA"
+    },
+    "entry": null,
+    "exit": {
+      "id": 1,
+      "sku_id": 1,
+      "quantity": 8,
+      "exit_type": "dispatch",
+      "tracking_number": "1Z999AA10123456784",
+      "warehouse": "LA",
+      "created_at": "2024-01-01T10:00:00",
+      "user_uuid": "1"
+    }
+  }
+]
+```
+
+`movement_type` ∈ `"entry" | "exit"`; exactamente uno de `entry` / `exit` viene informado y el otro es `null`. El objeto `sku` **no incluye `id` ni `current_stock`**; usa `entry.sku_id` / `exit.sku_id` si se necesita el identificador.
+
+> Nota: `user_uuid` contiene hoy el `id` numérico del usuario de TinyDB convertido a cadena (p. ej. `"1"`), no un UUID v4. La UI lo muestra como cadena opaca y no asume formato.
+
+---
+
+## Reglas de Negocio
+
+1. **`current_stock` siempre se calcula**, nunca se almacena. Para cualquier SKU: `current_stock = SUMA(StockEntry.quantity) − SUMA(StockExit.quantity)`. La UI **nunca** lo edita ni lo calcula por su cuenta: lo lee de `GET /inventory/products`.
+2. **No se puede registrar un `StockExit` si la cantidad llevaría el stock por debajo de cero.** La API devuelve `HTTP 400` con el mensaje: `"Insufficient stock for SKU '{sku}'. Available: {available}, requested: {quantity}."`. La API es la autoridad; la UI solo advierte antes (ver Requisitos de la Interfaz).
+3. **`tracking_number` es obligatorio cuando `exit_type = "dispatch"` y debe ser nulo cuando `exit_type = "loss"`.** El formulario muestra y exige el campo solo para `"dispatch"` y lo oculta/limpia para `"loss"`.
+4. **Sin tabla de usuarios en Supabase.** Los campos `user_uuid` referencian usuarios de TinyDB. La UI no crea ni envía `user_uuid`; la API lo deriva del token Bearer.
+5. **Los almacenes de Los Ángeles y Zaragoza coexisten en las mismas tablas.** El campo `warehouse` (`"LA"` o `"ZGZ"`) está presente en SKU, `StockEntry` y `StockExit`. El `warehouse` enviado en cada movimiento debe coincidir con el del SKU seleccionado; la UI lo toma del SKU y no permite contradecirlo.
+6. **El stock es por SKU y por almacén**, no agregado globalmente. Un SKU con 20 unidades en LA y 15 en ZGZ tiene dos cifras de stock separadas — no 35. Cada SKU del catálogo pertenece a un solo almacén (p. ej. `CLT-SNK-W-42` en `LA` y `CLT-SNK-W-42-Z` en `ZGZ`), por lo que la UI muestra el stock **junto al almacén** de cada SKU y nunca suma entre almacenes.
+
+---
+
+## Requisitos de la Interfaz (`uis/backoffice`)
+
+### Rutas autenticadas
+
+Las cuatro rutas requieren sesión. Sin sesión válida, la UI **redirige a la pantalla de login** (con `next` para volver a la ruta pedida) sin pintar datos de inventario.
+
+| Ruta                                    | Pantalla                 | Descripción                                                                                                                                                                                          |
+| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/backoffice/inventory/products`        | Productos (SKUs)         | Tabla con `name`, `sku`, `client_name`, `category`, `warehouse` y `current_stock`. Solo lectura; indica claramente el almacén (`LA`/`ZGZ`).                                                          |
+| `/backoffice/inventory/orders/inbound`  | Registrar recepción      | Formulario de `StockEntry`: SKU, `quantity`, `reference`. El `warehouse` se deriva del SKU elegido.                                                                                                  |
+| `/backoffice/inventory/orders/outbound` | Registrar salida         | Formulario de `StockExit`: SKU, `quantity`, `exit_type`, `tracking_number` (solo `"dispatch"`). Muestra el stock disponible del SKU.                                                                 |
+| `/backoffice/inventory/orders`          | Historial de movimientos | **Solo lectura**: entradas y salidas mezcladas, más recientes primero, con SKU, almacén, cantidad, tipo, referencia/`tracking_number`, `created_at` y `user_uuid`. Sin acciones de editar ni borrar. |
+
+La navegación lateral del backoffice incorpora una sección «Inventario» con enlaces a estas cuatro rutas y marca la activa (`aria-current="page"`), manteniendo el estilo del sidebar existente.
+
+### Autenticación y sesión
+
+- El token se obtiene con `POST /auth/login` (`{ "email", "password" }` → `{ "access_token", "token_type": "bearer" }`) y se guarda en `localStorage` bajo la clave `trackflow_access_token`, la misma que usa `uis/talent-pipeline-tracker` y que ya lee `incident-manager.js`.
+- Toda petición a `/inventory` envía `Authorization: Bearer <token>`.
+- Sin token, con forma de JWT inválida o caducado (`exp`), se limpia el token y se redirige a login. Ante `401` de la API se limpia la sesión y se redirige a login.
+- La protección real es la de la API; el guard del cliente solo evita pintar pantallas sin sesión.
+- El token nunca se escribe en la URL, en logs de consola ni en mensajes de error.
+
+### Módulo centralizado de API
+
+- Toda comunicación con `/inventory` vive en un único módulo (p. ej. `lib/inventory-api`), con funciones tipadas: `listProducts()`, `createInboundOrder(payload)`, `createOutboundOrder(payload)`, `listOrders()`.
+- **Prohibido `fetch` directo en componentes o páginas**; solo el módulo de API (y el helper de autenticación que añade el Bearer) llaman a `fetch`.
+- El módulo resuelve la URL base de la API desde configuración (variable de entorno o la detección de origen ya usada por `app.js` / `suppliers.js`: `localhost:8000` en local y `-8000` en Codespaces), añade la cabecera Bearer y normaliza los errores a un único tipo con `status` y mensaje legible.
+- Los tipos de TypeScript/JSDoc replican exactamente `SKUResponse`, `StockEntryCreate/Response`, `StockExitCreate/Response` y `StockMovementResponse`.
+
+### Formulario de salida (`/backoffice/inventory/orders/outbound`)
+
+1. Al **seleccionar un SKU**, el formulario muestra de inmediato el stock disponible (`current_stock`) y su almacén, sin esperar al envío. El valor se actualiza al cambiar de SKU y se refresca tras cada salida correcta.
+2. Si `quantity` > `current_stock` del SKU seleccionado, se muestra una **advertencia en el cliente** antes de enviar («La cantidad (X) supera el stock disponible (Y) en {warehouse}»). La advertencia no bloquea el envío: el stock mostrado puede estar desfasado y la API es la autoridad, por lo que su respuesta (`201` o `400`) es siempre la definitiva.
+3. `exit_type` es `"dispatch"` o `"loss"`. Con `"dispatch"` aparece `tracking_number` y es obligatorio; con `"loss"` se oculta y se envía `null`.
+4. `quantity` debe ser un entero > 0 (validación en cliente).
+5. Ante `400` por stock insuficiente, el mensaje de la API (`detail`) se muestra **inline junto al campo cantidad**, no solo en un banner global.
+6. Tras éxito (`201`): confirmación visible, formulario reiniciado y stock del SKU actualizado.
+
+### Formulario de recepción (`/backoffice/inventory/orders/inbound`)
+
+SKU (selector con `sku`, `name` y almacén), `quantity` (entero > 0) y `reference` (obligatoria, p. ej. `"PO-2024-0098"` o `"GR-LA-0234"`). El `warehouse` enviado es el del SKU. Tras `201` se confirma el registro y se muestra el nuevo `current_stock` del SKU.
+
+### Gestión de errores
+
+Ningún error llega al usuario como JSON crudo, traza o texto técnico sin tratar:
+
+| Situación                             | Comportamiento en la UI                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `400` (stock insuficiente)            | En salida: mensaje inline junto a `quantity` con el `detail` de la API. En otros casos: mensaje legible con el `detail`. |
+| `401`                                 | Limpia la sesión y redirige a login.                                                                                     |
+| `404` («SKU not found for warehouse») | Mensaje legible («El SKU ya no existe en ese almacén») y recarga de la lista de SKUs.                                    |
+| `422`                                 | Mensajes por campo a partir de `detail[].loc` / `detail[].msg`, o mensaje genérico de validación si no se pueden mapear. |
+| Otros `4xx`                           | Mensaje legible con el `detail` si es una cadena; si no, «No se pudo completar la operación (HTTP {status})».            |
+| `5xx`                                 | «El servidor no está disponible o ha fallado. Inténtalo de nuevo en unos minutos.» (nunca se expone el cuerpo).          |
+| Error de red / CORS                   | «No se puede conectar con la API. Comprueba que esté disponible en {origen}.»                                            |
+
+Estados de carga (botones deshabilitados durante el envío, indicador al listar) y estado vacío («Aún no hay movimientos registrados») en productos e historial. Textos de interfaz en español, accesibles (etiquetas asociadas, `aria-live` para mensajes de estado/error, `aria-invalid` + `aria-describedby` en el campo con error).
+
+### Historial de solo lectura (`/backoffice/inventory/orders`)
+
+Una fila por movimiento, ordenada tal como la devuelve la API (más reciente primero). Entradas muestran `reference`; salidas muestran `exit_type` (`dispatch`/`loss`) y `tracking_number` (guion si es `null`). Siempre se muestran `warehouse`, `quantity`, `created_at` formateada en local y `user_uuid`. Sin botones de creación, edición ni borrado.
+
+---
+
+## Datos Semilla (para verificar la UI)
+
+El backend ya incluye una semilla idempotente en `services/api/seed_inventory.py` (función `seed_inventory`; `uv run seed` solo carga proveedores y **no** siembra inventario). La UI se valida contra estos datos y no debe incrustar datos de ejemplo en el código del cliente.
+
+### SKUs (6)
+
+| name                                | sku            | client_name           | category    | warehouse |
+| ----------------------------------- | -------------- | --------------------- | ----------- | --------- |
+| Zapatilla blanca clásica - Talla 42 | CLT-SNK-W-42   | PureStep Footwear     | fashion     | LA        |
+| Zapatilla blanca clásica - Talla 42 | CLT-SNK-W-42-Z | PureStep Footwear     | fashion     | ZGZ       |
+| Auriculares inalámbricos Pro        | TEC-EAR-001    | SoundWave Electronics | electronics | LA        |
+| Sérum facial hidratante 30ml        | CSM-SRM-030    | GlowLab Cosmetics     | cosmetics   | ZGZ       |
+| Chino slim fit - marino 32/32       | CLT-CHN-N-32   | UrbanThread           | fashion     | LA        |
+| Cargador rápido USB-C 65W           | TEC-CHG-065    | SoundWave Electronics | electronics | ZGZ       |
+
+### StockEntries y StockExits sembrados
+
+Recepciones con referencias como `"PO-2024-0098"` y `"GR-LA-0234"` (dos entradas distintas para `CLT-SNK-W-42`, mezcla de `LA` y `ZGZ`), y salidas que incluyen `"dispatch"` con `tracking_number` (p. ej. `"1Z999AA10123456784"`) y `"loss"` con `tracking_number` nulo.
+
+---
+
+## Estructura de Archivos (dentro de `uis/backoffice/`)
+
+Los cambios se limitan a `uis/backoffice/`; no se crean árboles paralelos (`./apps`, `./frontend`) ni se duplica el backend. Organización mínima requerida, con independencia del stack elegido:
+
+```
+uis/backoffice/
+├── <login>                      # Pantalla de login (POST /auth/login) con soporte de ?next=
+├── <rutas inventario>           # Las 4 rutas /backoffice/inventory/... de este hito
+├── lib/
+│   ├── auth                     # Token (trackflow_access_token), Bearer, guard y redirección a login
+│   └── inventory-api            # ÚNICO módulo que llama a /inventory (sin fetch en componentes)
+├── components/                  # Formularios, tabla de SKUs, tabla de historial, mensajes de error
+└── tests/                       # Tests del módulo de API, guard y formulario de salida
+```
+
+**Decisión de stack pendiente (confirmar antes de implementar):** hoy `uis/backoffice` es HTML/CSS/JS estático servido con `python -m http.server`, sin router, sin carpeta `app/`, sin `lib/` ni `components/` y sin login; las rutas `/backoffice/inventory/...` no pueden existir tal cual en ese esquema. Hay que elegir entre (A) migrar/añadir una app Next.js + TypeScript con App Router en `uis/backoffice`, coherente con `uis/talent-pipeline-tracker`, o (B) mantener JS estático y emular las rutas con ficheros/hash-routing. Cualquiera que sea la opción, se actualizan `uis/backoffice/README.md` y `memory-bank/techContext.md`.
+
+**Configuración:** la URL base de la API se lee de una variable de entorno pública (p. ej. `NEXT_PUBLIC_API_URL`) o de la detección de origen existente. Los ficheros `.env.local` de `uis/backoffice` no deben versionarse; hay que añadirlos a `.gitignore` (hoy solo están ignorados `.env` y los `.env.local` del tracker y de la API) y aportar un `.env.example` sin valores reales.
+
+---
+
+## Criterios de Aceptación
+
+- Las 4 rutas existen, requieren sesión y redirigen a login sin token válido; el sidebar enlaza a ellas.
+- Ningún componente ni página llama a `fetch` directamente; todas las llamadas a `/inventory` pasan por el módulo de API y llevan `Authorization: Bearer <token>`.
+- Al seleccionar un SKU en la salida se ve su `current_stock` y su almacén; si `quantity` lo supera aparece la advertencia antes de enviar.
+- Una salida por encima del stock produce `400` y el mensaje aparece inline junto a `quantity`; `401` redirige a login; `4xx`/`5xx`/red muestran mensajes legibles, nunca JSON crudo.
+- `"dispatch"` exige `tracking_number`; `"loss"` lo envía como `null`. El cliente nunca envía `user_uuid`.
+- Las cifras de stock se muestran por SKU y por almacén (`LA`/`ZGZ`), sin agregarlas.
+- El historial es de solo lectura y muestra entradas y salidas con `warehouse` y `user_uuid`.
+- Tests del módulo de API (cabecera Bearer, normalización de errores `400`/`401`/`422`/`5xx`), del guard de sesión y del formulario de salida (advertencia de stock y error inline); no se dejan artefactos (`test-results/`, cachés) ni secretos en el diff.
+
+---
+
+## Diagnóstico de la estructura existente (antes de implementar)
+
+Este apartado describe el estado inspeccionado al preparar el hito; no implica que las páginas de inventario ya estén creadas.
+
+- `uis/backoffice` es actualmente una interfaz estática HTML/CSS/JS. No existe `app/`, `src/app/`, `lib/` ni `components/` en el backoffice.
+- Las páginas actuales incluyen `index.html`, `suppliers.html` e `incident-manager.html`, con scripts/estilos en la misma carpeta y pruebas en `tests/`.
+- Hay navegación lateral en `index.html`, `suppliers.html` e `incident-manager.html`, pero enlaza al analizador, proveedores e incidencias; todavía no tiene sección Inventario.
+- El briefing define las cuatro rutas lógicas `/backoffice/inventory/...`; antes de implementarlas hay que elegir entre migrar a un framework con router o conservar el sitio estático y añadir enrutamiento equivalente. No se deben dar por existentes como rutas físicas hoy.
+- La autenticación no está implementada en las páginas existentes. `incident-manager.js` puede leer `access_token` desde `localStorage` o `sessionStorage`, y `trackflow_access_token` desde `localStorage`, y añade Bearer a llamadas de incidencias; no hay pantalla/guard de login ni redirección por sesión en el backoffice actual.
+- La API `/inventory` define `SKUResponse` (`id`, `name`, `sku`, `client_name`, `category`, `warehouse`, `current_stock`); `StockEntryCreate` (`sku_id`, `quantity`, `reference`, `warehouse`) y `StockEntryResponse` con además `id`, `created_at`, `user_uuid`; `StockExitCreate` (`sku_id`, `quantity`, `exit_type`, `tracking_number`, `warehouse`) y `StockExitResponse` con además `id`, `created_at`, `user_uuid`; `StockMovementResponse` contiene `movement_type`, `sku` (campos de SKU sin `id`/`current_stock`), y `entry` o `exit` —el otro es `null`.
+- La API hace públicos los tres GET de inventario y exige Bearer en los POST; esta UI debe tratar sus cuatro páginas como autenticadas y enviar siempre el token como establece este briefing.
+- No se encontró `uis/backoffice/.env.local` al inspeccionar. El `.gitignore` raíz ignora `.env`, `.env.local` específicamente para `uis/talent-pipeline-tracker` y `services/api`, pero no tiene una regla para `uis/backoffice/.env.local`. Añadirla antes de crear configuración local y proporcionar `.env.example` sin secretos.
+
+---
+
+_Documento interno — 4Geeks Academy · Track de Ingeniería de IA_
+_Hito 5 · Escenario TrackFlow · Backoffice: Interfaz de Gestión de Inventario_

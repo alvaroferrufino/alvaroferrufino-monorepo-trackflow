@@ -1,0 +1,7 @@
+.quantity-warning{display:block;padding:10px 12px;border-radius:7px;background:#fff5df;color:#8b5e08;font-size:13px;line-height:1.5}
+.field-error{display:block;color:#a43630;font-size:13px;line-height:1.5}
+.inbound-panel [hidden]{display:none!important}
+.movement-badge{display:inline-flex;align-items:center;padding:7px 10px;border-radius:18px;font-size:11px;font-weight:800;white-space:nowrap}
+.movement-entry{background:#e8f5eb;color:#276440}
+.movement-exit{background:#fff0ef;color:#a43630}
+.orders-table{min-width:1000px}

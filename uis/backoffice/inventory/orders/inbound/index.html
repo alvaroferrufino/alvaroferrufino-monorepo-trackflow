@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="trackflow-api-base-url" content="" />
+  <meta name="theme-color" content="#202c29" />
+  <title>Registrar entrada | TrackFlow</title>
+  <link rel="stylesheet" href="../../../styles.css" />
+  <link rel="stylesheet" href="../../inventory.css" />
+  <script defer src="../../../lib/api-config.js"></script>
+  <script defer src="../../../lib/auth.js"></script>
+  <script defer src="../../../lib/inventory-api.js"></script>
+  <script defer src="./inbound.js"></script>
+</head>
+<body>
+  <div class="inventory-shell">
+    <aside class="inventory-sidebar" aria-label="Navegación principal">
+      <a class="inventory-brand" href="../../../">trackflow<span>.</span><small>OPERATIONS</small></a>
+      <p class="inventory-nav-label">INVENTARIO</p>
+      <nav aria-label="Inventario"><a class="inventory-nav-link" href="../../products/">Productos / SKUs</a><a class="inventory-nav-link active" href="./" aria-current="page">Registrar entrada</a><a class="inventory-nav-link" href="../outbound/">Registrar salida</a><a class="inventory-nav-link" href="../">Historial de órdenes</a></nav>
+      <p class="inventory-nav-label">HERRAMIENTAS</p>
+      <nav aria-label="Herramientas"><a class="inventory-nav-link" href="../../../suppliers.html">Directorio de Proveedores</a><a class="inventory-nav-link" href="../../../incident-manager.html">Gestor de Incidencias</a></nav>
+      <a class="inventory-back" href="../../../">← Volver al backoffice</a>
+    </aside>
+    <main class="inventory-main">
+      <header class="inventory-topbar"><span>Operaciones / Inventario / Entradas</span><span class="inventory-badge">RECEPCIÓN DE MERCANCÍA</span></header>
+      <section class="inventory-content">
+        <div class="inventory-heading"><div><span class="inventory-eyebrow">MOVIMIENTO DE STOCK</span><h1>Registrar entrada</h1><p>Registra una recepción confirmada de una marca cliente.</p></div><div class="inventory-actions"><a class="inventory-primary-link light" href="../../products/">Ver productos</a><a class="inventory-primary-link light" href="../">Ver historial</a></div></div>
+        <div id="inbound-status" class="inventory-message" role="status" aria-live="polite">Cargando SKUs disponibles…</div>
+        <section class="inbound-panel" aria-labelledby="inbound-title">
+          <h2 id="inbound-title">Datos de la recepción</h2>
+          <form id="inbound-form" novalidate>
+            <label for="article-select">Artículo <span aria-hidden="true">*</span></label>
+            <select id="article-select" name="article" required disabled aria-describedby="sku-help"><option value="">Cargando productos…</option></select>
+            <small id="sku-help">Selecciona el nombre del artículo. Elige después talla y almacén.</small>
+            <label for="article-code">Código de artículo</label>
+            <input id="article-code" name="article_code" type="text" readonly aria-live="polite" placeholder="Se completa al seleccionar artículo" />
+            <label for="size-select">Talla <span aria-hidden="true">(cuando aplique)</span></label>
+            <select id="size-select" name="size" disabled><option value="">Sin talla / no aplica</option></select>
+            <small id="size-status" role="status" aria-live="polite">Selecciona un artículo para consultar sus tallas.</small>
+            <label for="warehouse-select">Almacén <span aria-hidden="true">*</span></label>
+            <select id="warehouse-select" name="warehouse" required disabled><option value="">Selecciona un almacén</option><option value="LA">LA</option><option value="ZGZ">ZGZ</option></select>
+            <p id="selected-product" class="selected-product" aria-live="polite"></p>
+            <label for="quantity">Cantidad recibida <span aria-hidden="true">*</span></label>
+            <input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" required />
+            <label for="reference">Referencia <span aria-hidden="true">*</span></label>
+            <input id="reference" name="reference" type="text" required maxlength="120" placeholder="PO-2024-0098" />
+            <label for="purchase-order-file">Adjuntar archivo (Purchase order) <span aria-hidden="true">(opcional)</span></label>
+            <input id="purchase-order-file" name="purchase_order_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.csv,application/pdf,image/*,text/csv" aria-describedby="purchase-order-help" />
+            <small id="purchase-order-help">Formatos aceptados: PDF, imágenes o CSV. El archivo es opcional y no se envía en la orden de inventario.</small>
+            <p id="purchase-order-name" class="selected-product" aria-live="polite">No hay archivo adjunto.</p>
+            <div id="submit-message" class="inventory-message" role="status" aria-live="polite" hidden></div>
+            <button id="submit-button" class="inventory-submit" type="submit" disabled>Registrar recepción</button>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
