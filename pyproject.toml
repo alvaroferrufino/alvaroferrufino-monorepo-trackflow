@@ -12,6 +12,9 @@ dependencies = [
     "bcrypt>=4.0,<6",
     "email-validator>=2.0,<3",
     "libpass[bcrypt]>=1.9.4",
+    "sqlmodel>=0.0.49",
+    "psycopg2-binary>=2.9.13",
+    "psycopg[binary]>=3.3.9",
 ]
 
 [project.scripts]

@@ -1,6 +1,7 @@
 """TrackFlow API for incident analysis."""
 
 import csv
+from contextlib import asynccontextmanager
 import logging
 import os
 import re
@@ -24,8 +25,14 @@ from services.api.routes.auth import router as auth_router
 from services.api.routes.users import router as users_router
 from services.api.routes.profiles import router as profiles_router
 from services.api.routes.records import router as records_router
+from services.api.routes.inventory import router as inventory_router
 from services.api.routes.incidents import incident_auth_dependency, router as incident_manager_router
 from services.api.auth import get_current_user
+from services.api.database import engine
+from sqlmodel import SQLModel
+
+# Register inventory tables before metadata.create_all is called.
+from services.api import inventory_models as _inventory_models
 
 
 def allowed_origins() -> list[str]:
@@ -58,13 +65,21 @@ def codespace_origin_regex() -> str | None:
     return rf"https://{re.escape(codespace_name)}-\d+\.{re.escape(domain)}"
 
 
-app = FastAPI(title="TrackFlow API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if engine is not None:
+        SQLModel.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="TrackFlow API", lifespan=lifespan)
 logger = logging.getLogger(__name__)
 app.include_router(suppliers_router)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(records_router)
+app.include_router(inventory_router)
 
 
 @app.exception_handler(Exception)
