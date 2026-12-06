@@ -78,12 +78,14 @@ Los puntajes por categoría no identifican auditorías fallidas concretas. Las o
 
 ## Plan de refactorización y verificación
 
-| Prioridad | Cambio                                                                                     | Apps/rutas            | Métrica objetivo                    | Prueba funcional                          | Resultado después |
-| --------- | ------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------- | ----------------------------------------- | ----------------- |
-| P0        | Corregir dimensiones/reserva de imágenes críticas y prioridad de carga basada en evidencia | Corporativo           | CLS y LCP                           | Repetir flujo/página; revisar visualmente | Pendiente         |
-| P1        | Extraer manejo de errores compartido, preservando diferencias de payload                   | Backoffice            | Mantenibilidad; sin regresión de UX | Tests unitarios/Node y rutas              | Pendiente         |
-| P1        | Extraer helpers de producto/variantes puros                                                | Backoffice inventario | Menos lógica duplicada              | Tests inbound/outbound                    | Pendiente         |
-| P2        | Revisar fuentes externas y carga de cliente/listado con perfiles                           | Backoffice + Tracker  | LCP, INP/TBT y bytes transferidos   | Smoke de login/listado/formularios        | Pendiente         |
+| Prioridad | Cambio                                                                                     | Apps/rutas            | Métrica objetivo                         | Prueba funcional                          | Resultado después                               |
+| --------- | ------------------------------------------------------------------------------------------ | --------------------- | ---------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
+| P0        | Corregir dimensiones/reserva de imágenes críticas y prioridad de carga basada en evidencia | Corporativo           | CLS y LCP                                | Repetir flujo/página; revisar visualmente | Pendiente                                       |
+| P1        | Extraer manejo de errores compartido, preservando diferencias de payload                   | Backoffice            | Mantenibilidad; sin regresión de UX      | Tests unitarios/Node y rutas              | Pendiente                                       |
+| P1        | Extraer helpers de producto/variantes puros                                                | Backoffice inventario | Menos lógica duplicada                   | Tests inbound/outbound                    | Pendiente                                       |
+| P1        | Extraer estado/validación común a `usePasswordForm` y mantener contratos por página        | Tracker reset/cambio  | Mantenibilidad; no se declara mejora CWV | Build Next y tests de auth; humo UI       | Build y 13 tests unitarios pasan; falta humo UI |
+| P1        | Hero corporativo pasa a `loading="eager"`/`fetchpriority="high"`                           | Corporativo `/`       | Candidato LCP (no medido)                | HTTP 200 y comparar trace/Lighthouse      | HTTP 200; before/after pendiente                |
+| P2        | Revisar fuentes externas y carga de cliente/listado con perfiles                           | Backoffice + Tracker  | LCP, INP/TBT y bytes transferidos        | Smoke de login/listado/formularios        | Pendiente                                       |
 
 ## Criterios de comparación
 
