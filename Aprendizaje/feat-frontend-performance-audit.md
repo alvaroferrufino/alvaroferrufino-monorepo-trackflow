@@ -199,3 +199,48 @@ Que el test quizá está vigilando una URL distinta de la que llama la aplicaci�
 
 **Respuesta profesional**
 El frontend hace fetch a un endpoint same-origin `/api/...` y una reescritura de Next lo proxyfica; el mock registrado para otro origen no coincide. Alinear el mock con la solicitud real restaura aislamiento, sin alterar el flujo funcional de producción.
+
+## Resumen de cierre del proyecto
+
+La rama `feat/frontend-performance-audit` queda documentada con una auditoría inicial, cambios de código separados por propósito, capturas before/after, una comparación explícita y una guía de aprendizaje. La evidencia de rendimiento es limitada a seis pares de capturas con valores transcritos; no se obtuvieron informes Lighthouse detallados ni varias corridas controladas. Por ello el cierre no declara una mejora general de rendimiento ni atribuye causalidad a un cambio.
+
+### Resultado por entregable
+
+- **Auditoría:** `AUDIT.md` recoge aplicaciones, URLs/puertos, hipótesis de código, pruebas y límites de evidencia.
+- **Informe:** `REPORT.md` presenta las correcciones y la tabla de Performance, Accessibility, Best Practices y SEO para los tres puertos en escritorio/móvil.
+- **Capturas:** `audit/before/` y `audit/after/` conservan seis PNG por etapa para las mismas vistas.
+- **Cambio corporativo (`63ff2fe`):** la imagen hero pasa a `loading="eager"` y `fetchpriority="high"`. Es una decisión de prioridad que habría que confirmar con el elemento LCP y una traza; no se midió una mejora atribuible.
+- **Cambio Tracker (`d17e444`):** `usePasswordForm` centraliza estado y envío común de reset/cambio. Reduce duplicación y busca mejorar mantenibilidad; no es una optimización de Core Web Vitals.
+- **Guía de aprendizaje:** este documento explica el proceso, los conceptos, las decisiones, las pruebas y lo que queda sin demostrar.
+
+### Puntuaciones registradas
+
+| Aplicación               | Escritorio |      Móvil | Lectura prudente                                                |
+| ------------------------ | ---------: | ---------: | --------------------------------------------------------------- |
+| Corporativo, puerto 3000 | 94→92 (−2) | 79→73 (−6) | Descenso en esta comparación; causa no aislada.                 |
+| Backoffice, puerto 3001  | 98→97 (−1) | 90→89 (−1) | Variación pequeña; no prueba regresión de código.               |
+| Tracker, puerto 3002     |  94→94 (0) | 94→97 (+3) | Aumento puntual en móvil; no demuestra tendencia ni causalidad. |
+
+Accessibility, Best Practices y SEO no variaron en los valores comunicados. LCP, CLS, INP y TTFB no están visibles; no se informa TBT. Las mediciones no deben convertirse en una afirmación de mejora de Core Web Vitals.
+
+### Verificación y pendientes honestos
+
+- **Build y unit tests:** el build de producción del Tracker pasó; Jest pasó con 3 suites y 13 tests.
+- **Playwright:** los resultados disponibles no son uniformes: hubo un resumen de 32/35 y un log completo de 30 aprobados/5 fallidos. Se documentaron fallos en login, registro y guard, además de perfil y smoke de backoffice en el log completo. El desacuerdo de mocks en login/registro se relaciona con URLs distintas de las solicitadas por el frontend. La pérdida de `next` en el guard no tiene causa confirmada. No se alteró auth para ocultar los fallos.
+- **Lighthouse:** el intento de ejecución independiente en este Codespace no arrancó por la ausencia de `libcups.so.2` requerida por Chromium. El análisis de scores utiliza las capturas y transcripciones disponibles.
+- **Siguiente paso si se necesita concluir impacto:** repetir las seis vistas con build y configuración equivalentes, navegador y throttling fijos, estado de API conocido, varias corridas y reportes JSON/HTML; comparar mediana y revisar LCP element, waterfall y auditorías. Para experiencia real, consultar datos CrUX/RUM cuando existan.
+- **Siguiente paso funcional:** corregir las rutas de interceptación de login/registro en los tests y reproducir el guard aisladamente con servidor limpio y almacenamiento vacío, manteniendo válida la prueba de usuario sin sesión.
+
+### Commits de cierre de la rama
+
+| Commit    | Entrega                                                      |
+| --------- | ------------------------------------------------------------ |
+| `f4e7f7e` | Capturar la línea base Lighthouse.                           |
+| `4521271` | Registrar puntuaciones iniciales y evidencia de código.      |
+| `63ff2fe` | Priorizar la imagen hero corporativa.                        |
+| `d17e444` | Extraer el Hook compartido de formularios de contraseña.     |
+| `1a5a6e0` | Documentar comparación after e incluir capturas posteriores. |
+| `30f8b4d` | Añadir esta guía didáctica del proceso de auditoría.         |
+| `999effe` | Añadir el informe `REPORT.md`.                               |
+
+El resultado final es una entrega trazable y revisable, no una certificación de mejora de rendimiento. La conclusión más sólida es el valor de separar cambios y documentar evidencia, hipótesis, pruebas y límites sin sobreinterpretar una corrida aislada.
