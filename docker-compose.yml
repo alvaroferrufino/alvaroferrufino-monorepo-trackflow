@@ -1,0 +1,60 @@
+services:
+  uis:
+    build:
+      context: ./uis
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000" # Web pública externa
+      - "3001:3001" # Backoffice
+    env_file:
+      - .env
+    environment:
+      TRACKFLOW_API_ORIGIN: http://api:8000
+    entrypoint: ["/bin/sh", "/app/start.sh"]
+    volumes:
+      - ./uis/backoffice:/app/backoffice
+      - ./uis/application:/app/application
+      - ./uis/public:/app/public
+      - ./uis/proxy-server.js:/app/proxy-server.js:ro
+      - ./uis/start.sh:/app/start.sh:ro
+    networks:
+      - trackflow_net
+
+  tracker:
+    build:
+      context: ./uis
+      dockerfile: tracker.Dockerfile
+    ports:
+      - "3002:3002"
+    env_file:
+      - .env
+    environment:
+      TRACKFLOW_API_ORIGIN: http://api:8000
+      TRACKFLOW_PROXY_MODE: tracker
+    entrypoint: ["/bin/sh", "/app/talent-pipeline-tracker/tracker-start.sh"]
+    volumes:
+      - ./uis/talent-pipeline-tracker:/app/talent-pipeline-tracker
+      - ./uis/talent-pipeline-tracker/tracker-proxy-server.js:/app/proxy-server.js:ro
+      - /app/talent-pipeline-tracker/node_modules
+      - /app/talent-pipeline-tracker/.next
+    networks:
+      - trackflow_net
+
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./services:/app/services
+      - ./packages:/app/packages
+    networks:
+      - trackflow_net
+
+networks:
+  trackflow_net:
+    name: trackflow_net
+    driver: bridge

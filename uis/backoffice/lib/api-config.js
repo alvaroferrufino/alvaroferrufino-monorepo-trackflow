@@ -4,6 +4,10 @@
     const configured = root.TRACKFLOW_API_BASE_URL || root.TRACKFLOW_API_URL ||
       root.document?.querySelector('meta[name="trackflow-api-base-url"]')?.content ||
       root.localStorage?.getItem("trackflow-api-base-url");
+    // All backoffice pages use the same-origin proxy. Direct calls from a
+    // Codespaces port to port 8000 trigger cross-origin preflights and fail
+    // under the API's restricted CORS policy.
+    if (!configured && root.location?.origin) return root.location.origin;
     const origin = configured ? new URL(configured, root.location.origin) : new URL(root.location.origin);
     if (!configured) {
       if (["localhost", "127.0.0.1"].includes(origin.hostname)) {

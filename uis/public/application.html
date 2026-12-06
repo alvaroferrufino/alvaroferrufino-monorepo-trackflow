@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solicitud B2B | TrackFlow</title>
+    <meta
+      name="description"
+      content="Formulario corporativo de TrackFlow para evaluar operaciones logísticas e-commerce en Estados Unidos y España."
+    />
+    <meta name="keywords" content="formulario 3PL, outsourcing logístico, TrackFlow, e-commerce" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Solicitud B2B | TrackFlow" />
+    <meta
+      property="og:description"
+      content="Solicita información para gestión de almacenes, última milla y logística inversa con TrackFlow."
+    />
+    <meta property="og:url" content="https://trackflow.com/application.html" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Manrope", "Segoe UI", "sans-serif"]
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+    <a
+      href="#formulario"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-sky-600 focus:px-4 focus:py-2 focus:text-white focus:ring-2 focus:ring-sky-500"
+    >
+      Saltar al formulario
+    </a>
+
+    <header class="border-b border-slate-700 bg-slate-950 text-white">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+        <a href="index.html" class="text-xl font-extrabold tracking-tight" aria-label="Volver al inicio de TrackFlow">
+          TrackFlow
+        </a>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 rounded-lg border border-slate-700 px-2 py-1 text-xs font-semibold uppercase tracking-[0.16em]" aria-label="Selector de idioma">
+            <button type="button" data-lang-switch="es" class="rounded px-1 py-0.5 text-white">ES</button>
+            <button type="button" data-lang-switch="en" class="rounded px-1 py-0.5 text-slate-300 hover:text-white">EN</button>
+          </div>
+          <a
+            href="index.html"
+            class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+          >
+            Volver al sitio
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="formulario" class="px-4 py-10 sm:px-6 sm:py-14">
+      <section class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8">
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Solicitud de información</h1>
+        <p class="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
+          Completa este formulario para que nuestro equipo comercial analice tu operación y te contacte en 24-48 horas.
+        </p>
+
+        <div
+          id="warning-volumen"
+          class="mt-6 hidden rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-800"
+          role="status"
+          aria-live="polite"
+        >
+          Para volúmenes menores a 100 envíos mensuales, nuestros servicios podrían no ser la solución más eficiente. ¿Seguro que quieres continuar?
+        </div>
+
+        <form id="lead-form" class="mt-8 space-y-6" novalidate>
+          <fieldset class="rounded-xl border border-slate-200 p-5">
+            <legend class="px-2 text-base font-bold tracking-tight text-slate-900">Datos de empresa</legend>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="empresa" class="mb-1 block text-sm font-semibold text-slate-800">Nombre de la empresa *</label>
+                <input
+                  id="empresa"
+                  name="empresa"
+                  type="text"
+                  minlength="2"
+                  autocomplete="organization"
+                  required
+                  aria-required="true"
+                  aria-describedby="empresa-error"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                />
+                <p id="empresa-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div>
+                <label for="contacto" class="mb-1 block text-sm font-semibold text-slate-800">Persona de contacto *</label>
+                <input
+                  id="contacto"
+                  name="contacto"
+                  type="text"
+                  autocomplete="name"
+                  required
+                  aria-required="true"
+                  aria-describedby="contacto-error"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                />
+                <p id="contacto-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div>
+                <label for="email" class="mb-1 block text-sm font-semibold text-slate-800">Email corporativo *</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                  aria-required="true"
+                  aria-describedby="email-error"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                />
+                <p id="email-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div>
+                <label for="telefono" class="mb-1 block text-sm font-semibold text-slate-800">Teléfono *</label>
+                <input
+                  id="telefono"
+                  name="telefono"
+                  type="tel"
+                  placeholder="+1 213 555 0147"
+                  autocomplete="tel"
+                  required
+                  aria-required="true"
+                  aria-describedby="telefono-error"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                />
+                <p id="telefono-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="sitio_web" class="mb-1 block text-sm font-semibold text-slate-800">Sitio web de la empresa</label>
+                <input
+                  id="sitio_web"
+                  name="sitio_web"
+                  type="url"
+                  placeholder="https://www.empresa.com"
+                  aria-describedby="sitio_web-error"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                />
+                <p id="sitio_web-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="rounded-xl border border-slate-200 p-5">
+            <legend class="px-2 text-base font-bold tracking-tight text-slate-900">Perfil operativo</legend>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="pais" class="mb-1 block text-sm font-semibold text-slate-800">País de operación principal *</label>
+                <select
+                  id="pais"
+                  name="pais"
+                  required
+                  aria-required="true"
+                  aria-describedby="pais-error"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                >
+                  <option value="">Selecciona una opción</option>
+                  <option value="Estados Unidos">Estados Unidos</option>
+                  <option value="España">España</option>
+                  <option value="Ambos">Ambos</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <p id="pais-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div>
+                <label for="producto" class="mb-1 block text-sm font-semibold text-slate-800">Tipo de producto *</label>
+                <select
+                  id="producto"
+                  name="producto"
+                  required
+                  aria-required="true"
+                  aria-describedby="producto-error"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                >
+                  <option value="">Selecciona una opción</option>
+                  <option value="Moda">Moda</option>
+                  <option value="Electrónica">Electrónica</option>
+                  <option value="Cosmética">Cosmética</option>
+                  <option value="Alimentación">Alimentación</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <p id="producto-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="volumen" class="mb-1 block text-sm font-semibold text-slate-800">Volumen mensual estimado de envíos *</label>
+                <select
+                  id="volumen"
+                  name="volumen"
+                  required
+                  aria-required="true"
+                  aria-describedby="volumen-error"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+                >
+                  <option value="">Selecciona una opción</option>
+                  <option value="0-100">0-100</option>
+                  <option value="101-500">101-500</option>
+                  <option value="501-2000">501-2000</option>
+                  <option value="2000+">2000+</option>
+                  <option value="No estoy seguro">No estoy seguro</option>
+                </select>
+                <p id="volumen-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="rounded-xl border border-slate-200 p-5">
+            <legend class="px-2 text-base font-bold tracking-tight text-slate-900">Intereses</legend>
+
+            <div>
+              <p class="mb-2 text-sm font-semibold text-slate-800">Servicios de interés *</p>
+              <div id="servicios-group" class="grid gap-2 rounded-lg border border-transparent p-1 sm:grid-cols-3" aria-describedby="servicios-error">
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input type="checkbox" name="servicios" value="Almacenaje" class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                  Almacenaje
+                </label>
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input type="checkbox" name="servicios" value="Última milla" class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                  Última milla
+                </label>
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input type="checkbox" name="servicios" value="Logística inversa" class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                  Logística inversa
+                </label>
+              </div>
+              <p id="servicios-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+            </div>
+
+            <div class="mt-5">
+              <p class="mb-2 text-sm font-semibold text-slate-800">¿Actualmente trabajas con otro 3PL? *</p>
+              <div id="trabaja_3pl-group" class="grid gap-2 rounded-lg border border-transparent p-1 sm:grid-cols-3" aria-describedby="trabaja_3pl-error">
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input type="radio" name="trabaja_3pl" value="Sí" class="h-4 w-4 border-slate-300 text-sky-600 focus:ring-sky-500" />
+                  Sí
+                </label>
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input type="radio" name="trabaja_3pl" value="No" class="h-4 w-4 border-slate-300 text-sky-600 focus:ring-sky-500" />
+                  No
+                </label>
+                <label class="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <input
+                    type="radio"
+                    name="trabaja_3pl"
+                    value="Estoy evaluando opciones"
+                    class="h-4 w-4 border-slate-300 text-sky-600 focus:ring-sky-500"
+                  />
+                  Estoy evaluando opciones
+                </label>
+              </div>
+              <p id="trabaja_3pl-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+            </div>
+
+            <div class="mt-5">
+              <label for="comentarios" class="mb-1 block text-sm font-semibold text-slate-800">Comentarios o necesidades específicas</label>
+              <textarea
+                id="comentarios"
+                name="comentarios"
+                rows="5"
+                maxlength="500"
+                aria-describedby="comentarios-counter comentarios-error"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500"
+              ></textarea>
+              <p id="comentarios-counter" class="mt-1 text-sm text-slate-600" aria-live="polite">Quedan 500 caracteres</p>
+              <p id="comentarios-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="rounded-xl border border-slate-200 p-5">
+            <legend class="px-2 text-base font-bold tracking-tight text-slate-900">Privacidad</legend>
+            <label class="flex items-start gap-3" for="privacidad">
+              <input
+                id="privacidad"
+                name="privacidad"
+                type="checkbox"
+                required
+                aria-required="true"
+                aria-describedby="privacidad-error"
+                class="mt-1 h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+              />
+              <span class="text-sm text-slate-700">Acepto política de privacidad *</span>
+            </label>
+            <p id="privacidad-error" class="mt-1 text-sm text-red-700" aria-live="polite"></p>
+          </fieldset>
+
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center rounded-lg bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+            >
+              Enviar Solicitud
+            </button>
+            <button
+              type="reset"
+              class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+            >
+              Limpiar formulario
+            </button>
+          </div>
+        </form>
+
+        <section
+          id="success-message"
+          class="mt-8 hidden rounded-xl border border-sky-300 bg-sky-50 p-6 text-slate-900"
+          role="status"
+          aria-live="polite"
+          tabindex="-1"
+        >
+          <h2 class="text-xl font-bold tracking-tight">¡Gracias por tu interés en TrackFlow!</h2>
+          <p class="mt-3 leading-7">
+            Hemos recibido tu solicitud. Nuestro equipo comercial revisará tu información y te contactará en las próximas 24-48 horas para agendar una llamada y conocer tus necesidades logísticas en detalle.
+          </p>
+          <p class="mt-3 leading-7">
+            Si tienes alguna consulta urgente, escríbenos directamente a comercial@trackflow.com
+          </p>
+        </section>
+      </section>
+    </main>
+
+    <script src="language-switcher.js"></script>
+    <script src="validation.js"></script>
+  </body>
+</html>

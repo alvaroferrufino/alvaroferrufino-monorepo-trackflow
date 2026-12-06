@@ -15,7 +15,7 @@ test("inventory API adds Bearer token and calls list endpoint", async () => {
   global.TrackFlowAuth = fakeWindow.TrackFlowAuth;
   try {
     assert.deepEqual(await api.listProducts(), []);
-    assert.equal(captured.url, "http://localhost:8000/inventory/products");
+    assert.equal(captured.url, "http://localhost:8000/api/inventory/products");
     assert.equal(captured.init.headers.Authorization, "Bearer jwt-token");
   } finally { global.TrackFlowAuth = previous; }
 });

@@ -1,14 +1,4 @@
-const apiOrigin = new URL(window.location.origin);
-if (["localhost", "127.0.0.1"].includes(apiOrigin.hostname)) {
-  apiOrigin.protocol = "http:";
-  apiOrigin.hostname = "localhost";
-  apiOrigin.port = "8000";
-} else if (apiOrigin.hostname.endsWith(".app.github.dev")) {
-  apiOrigin.hostname = apiOrigin.hostname.replace(/-3000(?=\.app\.github\.dev$)/, "-8000");
-} else {
-  apiOrigin.port = "8000";
-}
-const API_URL = `${apiOrigin.origin}/api/incidents`;
+const API_URL = `${window.location.origin}/api/incidents`;
 
 const categoryLabels = {
   entrega_fallida: "Entrega fallida",
