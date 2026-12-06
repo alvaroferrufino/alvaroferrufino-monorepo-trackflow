@@ -3,7 +3,6 @@
   const form = document.getElementById("login-form");
   const message = document.getElementById("login-message");
   const button = document.getElementById("submit-button");
-  const apiOrigin = window.TrackFlowApiConfig.resolveApiOrigin();
   const next = window.TrackFlowAuth.safeNext(new URLSearchParams(window.location.search).get("next"));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -12,7 +11,7 @@
     button.textContent = "Verificando…";
     const formData = new FormData(form);
     try {
-      const response = await fetch(`${apiOrigin}/auth/login`, {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") }),
@@ -26,7 +25,7 @@
       window.location.replace(next);
     } catch (error) {
       message.textContent = error instanceof TypeError
-        ? `No se puede conectar con la API. Comprueba que esté disponible en ${apiOrigin}.`
+        ? "No se puede conectar con la API. Comprueba que el servicio esté disponible e inténtalo de nuevo."
         : error.message;
       message.hidden = false;
     } finally {
