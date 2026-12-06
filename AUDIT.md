@@ -1,7 +1,7 @@
 # Auditoría de Rendimiento Frontend
 
 **Rama:** `feat/frontend-performance-audit`  
-**Estado:** baseline Lighthouse informada por el usuario a partir de las seis capturas guardadas. Las categorías tienen valores transcritos; las métricas numéricas de tiempo/desplazamiento no aparecen completas y quedan como `no visible en captura`. Sin reportes JSON/HTML, auditorías detalladas y entorno controlado, las causas de puntuaciones son hipótesis de código, no atribuciones confirmadas de Lighthouse.
+**Estado:** comparación de seis capturas before y seis after informadas por el usuario (2026-12-06). Las categorías tienen valores transcritos; LCP, CLS, INP y TTFB no aparecen en las capturas y quedan como `no visible en captura`. Sin reportes JSON/HTML, auditorías detalladas y condiciones repetibles, no se atribuyen cambios de puntuación a una causa concreta.
 **Alcance actual y futuro:** sitio corporativo (`uis/public/`), backoffice (`uis/backoffice/`) y Talent Pipeline Tracker (`uis/talent-pipeline-tracker/`). El Tracker queda incluido explícitamente en este proyecto y en auditorías frontend posteriores.
 
 ## Contexto de aplicaciones y ejecución
@@ -23,18 +23,33 @@ El backoffice no tiene `package.json` ni scripts `build`/`start`: es estático y
 - Los logs de `uis` contienen respuestas 404 del proxy a `/api/health` y `/api/incidents`. Se anotan sin concluir que afecten a la carga HTML; comprobar el estado de API/datos en la ejecución Lighthouse y no medir rutas autenticadas con sesión/datos no representativos.
 - Se intentó ejecutar `npx --yes lighthouse` con el Chromium de Playwright ya presente. El navegador no pudo arrancar porque falta `libcups.so.2`; esta tabla refleja los valores transcritos por el usuario de las capturas, no una reproducción independiente.
 
-## Lighthouse inicial — valores visibles transcritos (2026-12-06)
+## Comparativa Lighthouse — valores visibles transcritos (2026-12-06)
 
-Se recibieron seis capturas PNG en `audit/before/`. Las categorías siguientes son la transcripción de puntuaciones visibles provista por el usuario. LCP, CLS, INP y TTFB quedan explícitamente como `no visible en captura`; TBT no fue transcrito. La fecha corresponde a la verificación comunicada. Los nombres móvil/escritorio y los puertos permiten identificar las ejecuciones, pero no se dispone de versión de Chrome/Lighthouse, condiciones de red, detalle de auditorías ni reportes JSON/HTML. Performance es una puntuación de laboratorio, no una métrica de campo. No es posible derivar causa raíz métrica solo de estos scores.
+Se recibieron seis capturas PNG en cada carpeta (`audit/before/` y `audit/after/`). Los puntajes son transcripciones provistas por el usuario. LCP, CLS, INP y TTFB quedan explícitamente como `no visible en captura`; TBT no fue transcrito. No se dispone de versión de Chrome/Lighthouse, condiciones de red, detalle de auditorías ni reportes JSON/HTML. Performance es una puntuación de laboratorio, no una métrica de campo. La diferencia de una corrida no prueba mejora o regresión atribuible a un cambio.
 
-| Aplicación / ruta        | Modo    | Fecha      | Performance | Accessibility | Best Practices | SEO | LCP                   | INP                   | CLS                   | TTFB                  | Artefacto `audit/before/`    |
-| ------------------------ | ------- | ---------- | ----------: | ------------: | -------------: | --: | --------------------- | --------------------- | --------------------- | --------------------- | ---------------------------- |
-| Corporativo `/` (`3000`) | Desktop | 2026-12-06 |          94 |            96 |             96 |  63 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `corporate-desktop.png`      |
-| Corporativo `/` (`3000`) | Mobile  | 2026-12-06 |          79 |            96 |             96 |  63 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `corporate-mobile.png`       |
-| Backoffice `/` (`3001`)  | Desktop | 2026-12-06 |          98 |            91 |             96 |  50 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `backoffice-desktop.png`     |
-| Backoffice `/` (`3001`)  | Mobile  | 2026-12-06 |          90 |            91 |             96 |  50 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `backoffice-mobile.png`      |
-| Tracker `/` (`3002`)     | Desktop | 2026-12-06 |          94 |           100 |            100 |  60 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `talent-tracker-desktop.png` |
-| Tracker `/` (`3002`)     | Mobile  | 2026-12-06 |          94 |           100 |            100 |  60 | no visible en captura | no visible en captura | no visible en captura | no visible en captura | `talent-tracker-mobile.png`  |
+| Aplicación / ruta        | Modo    | Performance before → after (Δ) | Accessibility before → after | Best Practices before → after | SEO before → after | LCP / INP / CLS / TTFB | Captura after                |
+| ------------------------ | ------- | -----------------------------: | ---------------------------: | ----------------------------: | -----------------: | ---------------------- | ---------------------------- |
+| Corporativo `/` (`3000`) | Desktop |                   94 → 92 (−2) |                      96 → 96 |                       96 → 96 |            63 → 63 | no visible en captura  | `corporate-desktop.png`      |
+| Corporativo `/` (`3000`) | Mobile  |                   79 → 73 (−6) |                      96 → 96 |                       96 → 96 |            63 → 63 | no visible en captura  | `corporate-mobile.png`       |
+| Backoffice `/` (`3001`)  | Desktop |                   98 → 97 (−1) |                      91 → 91 |                       96 → 96 |            50 → 50 | no visible en captura  | `backoffice-desktop.png`     |
+| Backoffice `/` (`3001`)  | Mobile  |                   90 → 89 (−1) |                      91 → 91 |                       96 → 96 |            50 → 50 | no visible en captura  | `backoffice-mobile.png`      |
+| Tracker `/` (`3002`)     | Desktop |                    94 → 94 (0) |                    100 → 100 |                     100 → 100 |            60 → 60 | no visible en captura  | `talent-tracker-desktop.png` |
+| Tracker `/` (`3002`)     | Mobile  |                   94 → 97 (+3) |                    100 → 100 |                     100 → 100 |            60 → 60 | no visible en captura  | `talent-tracker-mobile.png`  |
+
+Los seis PNG posteriores están guardados en `audit/after/`; sus nombres corresponden a los de `audit/before/`. Accessibility, Best Practices y SEO permanecen iguales. Performance bajó 1–6 puntos en cinco comparaciones y subió 3 en Tracker móvil. No se atribuyen estas diferencias a los cambios: las capturas puntuales varían por estado del servidor/API, carga del host, navegador, caché, red/throttling y variabilidad de laboratorio. Para evaluar tendencia hacen falta varias corridas equivalentes (idealmente mediana) y reportes detallados.
+
+### Ejecución de pruebas y revisión de fallos
+
+- Tracker: `npm run build` pasó; Jest pasó con 3 suites y 13 tests.
+- Playwright: el resumen previo de la corrida era 32/35, pero el último log completo disponible registra 5 fallos/30 aprobados, incluidos los tres de autenticación y fallos adicionales en perfil y smoke de backoffice. Se conserva esta discrepancia y no se presenta como una única corrida reproducible.
+- Los tres fallos de login, registro y guard no proceden de `usePasswordForm`: ese Hook solo lo importan las páginas de reset/cambio; la suite cubre login/register/guard.
+- Causa observada para login/registro: los tests interceptan `https://trackflow-api.test/auth/login` y `/users`, mientras `app/lib/auth.ts` crea rutas `/api/...` y `next.config.ts` las reescribe al API. El mock no coincide: login no obtiene fixture y registro llega al backend configurado, devolviendo un JWT distinto. No hay evidencia de que un token persistido del entorno causara esos fallos.
+- Guard: la salida observada es `/login` sin query, aunque el `AuthGuard` local genera `next` a partir de pathname y search. La traza confirma el resultado, pero no la causa exacta de pérdida; hace falta reproducir con servidor limpio y test aislado. No se atribuye a estado de sesión ni al Hook sin esa verificación.
+- No se cambió la autenticación en este cierre. La reparación recomendada es alinear los mocks con `/api/auth/login` y `/api/users` o configurar proxy determinista; aislar el guard con almacenamiento vacío y servidor no reutilizado, sin desactivar controles ni sembrar token en esa prueba.
+
+### Refactorización entregada
+
+El commit `d17e444` extrae `usePasswordForm` para compartir estado de contraseña/confirmación, busy/error, validación de igualdad y ciclo asíncrono. Las páginas conservan reglas propias: reset valida token y usa `fetch` público; cambio requiere sesión/contraseña actual, usa `protectedApiFetch` y presenta su aviso. La motivación es reducir duplicación y facilitar mantenimiento; no se afirma una mejora de CWV ni de Lighthouse por este Hook.
 
 ## Hallazgos de código y causas raíz posibles (scores no atribuyen causa)
 
