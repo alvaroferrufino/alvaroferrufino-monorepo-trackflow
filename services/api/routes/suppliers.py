@@ -69,7 +69,7 @@ def update_status(supplier_id: int, payload: StatusUpdate, _current_user: dict =
     return _record(_find(supplier_id))
 
 
-@router.delete("/{supplier_id}", status_code=204)
+@router.delete("/{supplier_id}", response_model=None, status_code=204)
 def delete_supplier(supplier_id: int, _current_user: dict = Depends(get_current_user)):
     _find(supplier_id)
     suppliers_table().remove(doc_ids=[supplier_id])

@@ -39,6 +39,14 @@ class UserPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UserRegistered(BaseModel):
+    """Minimal public registration response; does not echo the submitted email."""
+    id: int
+    is_active: bool
+    role: UserRole
+    created_at: datetime
+
+
 class ProfileUpdate(BaseModel):
     name: str | None = None
     phone: str | None = None
@@ -75,6 +83,10 @@ class ChangePasswordRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class MessageResponse(BaseModel):
+    message: str
 
 
 class AuthMeResponse(BaseModel):

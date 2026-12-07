@@ -1,7 +1,7 @@
 """Authenticated CRUD endpoints for candidate records and notes."""
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -20,16 +20,84 @@ def now_iso() -> str:
 
 
 class RecordInput(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="forbid")
     full_name: str = Field(min_length=1)
     email: str = Field(min_length=3)
     phone: str = Field(min_length=1)
     position: str = Field(min_length=1)
     experience_years: float = Field(ge=0, le=50)
+    phone_country: str | None = None
+    linkedin_url: str | None = None
+    cv_url: str | None = None
+    cv_file: dict[str, Any] | None = None
+    country: str | None = None
+    location: str | None = None
+    work_authorization: str | None = None
+    availability: int | None = None
+    availability_details: str | None = None
+    expected_salary: float | None = None
+    recruitment_source: str | None = None
+    relevant_urls: list[str] = Field(default_factory=list)
+    additional_files: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class RecordCreateInput(RecordInput):
+    # Legacy clients may send lifecycle values; create always normalizes them.
+    status: str | None = None
+    stage: str | None = None
 
 
 class RecordPatch(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="forbid")
+    status: str | None = None
+    stage: str | None = None
+
+
+class RecordResponse(BaseModel):
+    id: str
+    full_name: str
+    email: str
+    phone: str
+    position: str
+    experience_years: float
+    phone_country: str | None = None
+    linkedin_url: str | None = None
+    cv_url: str | None = None
+    cv_file: "RecordFileResponse | None" = None
+    country: str | None = None
+    location: str | None = None
+    work_authorization: str | None = None
+    availability: int | None = None
+    availability_details: str | None = None
+    expected_salary: float | None = None
+    recruitment_source: str | None = None
+    relevant_urls: list[str] = Field(default_factory=list)
+    additional_files: list["RecordFileResponse"] = Field(default_factory=list)
+    status: str
+    stage: str
+    created_at: str
+    notes: list["NoteResponse"] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class NoteResponse(BaseModel):
+    id: str
+    author: str
+    content: str
+    created_at: str
+
+
+class RecordFileResponse(BaseModel):
+    name: str
+    type: str | None = None
+    size: int | None = None
+    content_base64: str | None = None
+
+
+class RecordListResponse(BaseModel):
+    data: list[RecordResponse]
+    total: int
 
 
 class NoteInput(BaseModel):
@@ -54,7 +122,7 @@ def find_record(record_id: str):
     return table, item
 
 
-@router.get("")
+@router.get("", response_model=RecordListResponse)
 def list_records(page: int = Query(1, ge=1), limit: int = Query(100, ge=1, le=100),
                  status: str | None = None, stage: str | None = None):
     items = [clean(item) for item in records_table().all()]
@@ -68,8 +136,8 @@ def list_records(page: int = Query(1, ge=1), limit: int = Query(100, ge=1, le=10
     return {"data": items[start:start + limit], "total": total}
 
 
-@router.post("", status_code=201)
-def create_record(payload: RecordInput):
+@router.post("", response_model=RecordResponse, status_code=201)
+def create_record(payload: RecordCreateInput):
     table = records_table()
     data = payload.model_dump()
     data.update({"status": data.get("status") or "received", "stage": data.get("stage") or "pending",
@@ -79,13 +147,13 @@ def create_record(payload: RecordInput):
     return clean({**data, "id": record_id})
 
 
-@router.get("/{record_id}")
+@router.get("/{record_id}", response_model=RecordResponse)
 def get_record(record_id: str):
     _, item = find_record(record_id)
     return clean(item)
 
 
-@router.put("/{record_id}")
+@router.put("/{record_id}", response_model=RecordResponse)
 def replace_record(record_id: str, payload: RecordInput):
     table, item = find_record(record_id)
     data = payload.model_dump()
@@ -98,7 +166,7 @@ def replace_record(record_id: str, payload: RecordInput):
     return clean(data)
 
 
-@router.patch("/{record_id}")
+@router.patch("/{record_id}", response_model=RecordResponse)
 def patch_record(record_id: str, payload: RecordPatch):
     table, item = find_record(record_id)
     changes = payload.model_dump(exclude_unset=True)
@@ -111,13 +179,13 @@ def patch_record(record_id: str, payload: RecordPatch):
     return updated
 
 
-@router.get("/{record_id}/notes")
+@router.get("/{record_id}/notes", response_model=list[NoteResponse])
 def list_notes(record_id: str):
     _, item = find_record(record_id)
     return item.get("notes", [])
 
 
-@router.post("/{record_id}/notes", status_code=201)
+@router.post("/{record_id}/notes", response_model=NoteResponse, status_code=201)
 def create_note(record_id: str, payload: NoteInput):
     table, item = find_record(record_id)
     note = {"id": str(uuid4()), **payload.model_dump(),
@@ -127,7 +195,7 @@ def create_note(record_id: str, payload: NoteInput):
     return note
 
 
-@router.delete("/{record_id}/notes/{note_id}", status_code=204)
+@router.delete("/{record_id}/notes/{note_id}", response_model=None, status_code=204)
 def delete_note(record_id: str, note_id: str):
     table, item = find_record(record_id)
     notes = item.get("notes", [])

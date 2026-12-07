@@ -11,6 +11,8 @@ ExitType = Literal["dispatch", "loss"]
 
 
 class SKUCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1)
     sku: str = Field(min_length=1)
     client_name: str = Field(min_length=1)
@@ -24,6 +26,8 @@ class SKUResponse(SKUCreate):
 
 
 class StockEntryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     sku_id: int
     quantity: int = Field(gt=0)
     reference: str = Field(min_length=1)
@@ -37,12 +41,14 @@ class StockEntryResponse(BaseModel):
     reference: str
     warehouse: Warehouse
     created_at: datetime
-    user_uuid: str
 
     model_config = ConfigDict(from_attributes=True)
+    user_uuid: str | None = None
 
 
 class StockExitCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     sku_id: int
     quantity: int = Field(gt=0)
     exit_type: ExitType
@@ -66,13 +72,30 @@ class StockExitResponse(BaseModel):
     tracking_number: str | None
     warehouse: Warehouse
     created_at: datetime
-    user_uuid: str
 
     model_config = ConfigDict(from_attributes=True)
+    user_uuid: str | None = None
+
+
+class SKUInMovementResponse(BaseModel):
+    id: int
+    name: str
+    sku: str
+    category: Category
+    warehouse: Warehouse
+    current_stock: int
 
 
 class StockMovementResponse(BaseModel):
     movement_type: Literal["entry", "exit"]
-    sku: SKUCreate
+    sku: SKUInMovementResponse
     entry: StockEntryResponse | None = None
     exit: StockExitResponse | None = None
+
+    @model_validator(mode="after")
+    def match_movement_relation(self):
+        if self.movement_type == "entry" and (self.entry is None or self.exit is not None):
+            raise ValueError("entry movement must contain only entry")
+        if self.movement_type == "exit" and (self.exit is None or self.entry is not None):
+            raise ValueError("exit movement must contain only exit")
+        return self

@@ -9,6 +9,7 @@ from ..auth_models import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
+    MessageResponse,
     ResetPasswordRequest,
     TokenResponse,
 )
@@ -32,14 +33,14 @@ def login(payload: LoginRequest):
     return {"access_token": create_access_token(user.doc_id), "token_type": "bearer"}
 
 
-@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+@router.post("/forgot-password", response_model=MessageResponse, status_code=status.HTTP_200_OK)
 def forgot_password(payload: ForgotPasswordRequest, request: Request):
     request_password_reset(
         payload.email, request.client.host if request.client else None)
     return {"message": "Si la cuenta existe, recibirás un enlace para restablecer la contraseña."}
 
 
-@router.post("/reset-password", status_code=status.HTTP_200_OK)
+@router.post("/reset-password", response_model=MessageResponse, status_code=status.HTTP_200_OK)
 def reset_password_endpoint(payload: ResetPasswordRequest, request: Request):
     reset_password(
         payload.token, payload.new_password,
@@ -48,7 +49,7 @@ def reset_password_endpoint(payload: ResetPasswordRequest, request: Request):
     return {"message": "Password reset successfully"}
 
 
-@router.post("/change-password", status_code=status.HTTP_200_OK)
+@router.post("/change-password", response_model=MessageResponse, status_code=status.HTTP_200_OK)
 def change_password_endpoint(
     payload: ChangePasswordRequest,
     request: Request,
