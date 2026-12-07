@@ -2,6 +2,7 @@
 
 **Rama:** `feature/serialization-audit`
 **Base:** `main` sincronizada con `origin/main` (fetch; `main...origin/main` = `0 0`).
+**Ubicación canónica:** `docs/serialization-audit.md` (no hay copia de este informe en otra ruta).
 **Alcance:** aplicación `services/api/main.py` y todos los routers montados por ella. No se han modificado routers, endpoints ni contratos de aplicación. Este informe es diagnóstico y propuesta, no implementación.
 
 ## Verificación del backend
