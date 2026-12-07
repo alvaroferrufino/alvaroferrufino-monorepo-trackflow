@@ -3,9 +3,9 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 from tinydb import Query as TinyQuery
 
 from packages.shared.incidents import (
@@ -40,6 +40,59 @@ router = APIRouter(prefix="/api/incidents", tags=["incident-manager"],
                    dependencies=[Depends(incident_auth_dependency)])
 
 
+class IncidentCreateRequest(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    branch: str | None = None
+    category: str | None = None
+    status: str | None = None
+    origin: str | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+class IncidentStatusUpdate(BaseModel):
+    status: str | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+class IncidentResponse(BaseModel):
+    id: str
+    title: str
+    description: str
+    category: str
+    status: str
+    origin: str
+    branch: str
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(extra="ignore")
+
+
+class IncidentSummaryResponse(BaseModel):
+    total: int
+    status: dict[str, int]
+    category: dict[str, int]
+    origin: dict[str, int]
+    branch: dict[str, int]
+
+
+class IncidentAnalysisSummary(BaseModel):
+    total: int
+    valid: int
+    invalid: int
+
+
+class IncidentAnalysisResponse(BaseModel):
+    analysis_id: str
+    summary: IncidentAnalysisSummary
+    errors: dict[str, int]
+    categories: dict[str, int]
+    statuses: dict[str, int]
+    closed_satisfaction_average: float | None
+
+
 def _incident(document: Any) -> dict:
     return dict(document)
 
@@ -48,19 +101,22 @@ def _bad_field(field: str, message: str) -> HTTPException:
     return HTTPException(status_code=400, detail={"field": field, "message": message})
 
 
-@router.post("", status_code=201)
-def create_incident(payload: dict[str, Any] = Body(default_factory=dict)) -> dict:
+@router.post("", response_model=IncidentResponse, status_code=201)
+def create_incident(payload: IncidentCreateRequest) -> dict:
     try:
-        allowed = {"title", "description", "branch",
-                   "category", "status", "origin"}
-        extra = set(payload) - allowed
-        if extra:
-            key = sorted(extra)[0]
-            raise _bad_field(key, f"Unsupported field: {key}")
-        requested_status = payload.get("status", "open")
+        payload_data = payload.model_dump(exclude_unset=True)
+        unsupported = set(
+            payload_data) - {"title", "description", "branch", "category", "status", "origin"}
+        if unsupported:
+            raise _bad_field(sorted(unsupported)[0], "Unsupported field")
+        if any(payload_data.get(field) is None for field in ("title", "description", "branch", "category", "origin")):
+            missing = next(field for field in ("title", "description", "branch",
+                           "category", "origin") if payload_data.get(field) is None)
+            raise _bad_field(missing, "Field required")
+        requested_status = payload_data.get("status", "open")
         if requested_status != "open":
             raise _bad_field("status", "New incidents must start as open")
-        supplied = {**payload, "status": "open"}
+        supplied = {**payload_data, "status": "open"}
         validated = validate_incident(supplied)
         # Manager-created records get server timestamps and IDs, not caller-supplied ones.
         model = Incident(**{key: validated[key] for key in
@@ -86,7 +142,7 @@ def create_incident(payload: dict[str, Any] = Body(default_factory=dict)) -> dic
     return record
 
 
-@router.get("/summary")
+@router.get("/summary", response_model=IncidentSummaryResponse)
 def incident_summary() -> dict[str, Any]:
     table = incidents_table()
     result = {
@@ -104,7 +160,7 @@ def incident_summary() -> dict[str, Any]:
     return result
 
 
-@router.get("")
+@router.get("", response_model=list[IncidentResponse])
 def list_incidents(
     status: str | None = None,
     origin: str | None = None,
@@ -118,7 +174,7 @@ def list_incidents(
             if all(item.get(key) == value for key, value in filters.items())]
 
 
-@router.get("/{incident_id}")
+@router.get("/{incident_id}", response_model=IncidentResponse)
 def get_incident(incident_id: str) -> dict:
     item = incidents_table().get(TinyQuery().id == incident_id)
     if item is None:
@@ -126,16 +182,20 @@ def get_incident(incident_id: str) -> dict:
     return _incident(item)
 
 
-@router.patch("/{incident_id}/status")
+@router.patch("/{incident_id}/status", response_model=IncidentResponse)
 def update_incident_status(
     incident_id: str,
-    payload: dict[str, Any] = Body(default_factory=dict),
+    payload: IncidentStatusUpdate,
 ) -> dict:
     table = incidents_table()
     item = table.get(TinyQuery().id == incident_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Incident not found")
-    target = payload.get("status")
+    supplied = payload.model_dump(exclude_unset=True)
+    unsupported = set(supplied) - {"status"}
+    if unsupported:
+        raise _bad_field(sorted(unsupported)[0], "Unsupported field")
+    target = supplied.get("status")
     if not isinstance(target, str) or not target:
         raise _bad_field("status", "status is required")
     try:

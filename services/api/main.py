@@ -27,6 +27,7 @@ from services.api.routes.profiles import router as profiles_router
 from services.api.routes.records import router as records_router
 from services.api.routes.inventory import router as inventory_router
 from services.api.routes.incidents import incident_auth_dependency, router as incident_manager_router
+from services.api.routes.incidents import IncidentAnalysisResponse
 from services.api.auth import get_current_user
 from services.api.database import engine
 from sqlmodel import SQLModel
@@ -108,7 +109,7 @@ def _max_incident_results() -> int:
     return 100
 
 
-@app.post("/api/incidents/analyze")
+@app.post("/api/incidents/analyze", response_model=IncidentAnalysisResponse)
 def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depends(get_current_user)) -> dict:
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
@@ -157,7 +158,7 @@ def analyze_incidents(file: UploadFile = File(...), _current_user: dict = Depend
     }
 
 
-@app.get("/api/incidents/results/export")
+@app.get("/api/incidents/results/export", response_model=None)
 def export_incidents(analysis_id: str | None = Header(default=None, alias="X-Analysis-ID"),
                      _current_user: dict = Depends(get_current_user)) -> Response:
     with app.state.incident_results_lock:

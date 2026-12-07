@@ -5,13 +5,13 @@ from tinydb import Query
 
 from ..auth import get_current_user, require_admin
 from ..auth_database import profiles_table, users_table
-from ..auth_models import UserCreate, UserPublic, UserUpdate, UserRole
+from ..auth_models import UserCreate, UserPublic, UserRegistered, UserUpdate, UserRole
 from ..auth_service import create_user, delete_user, get_user_by_id, update_user, _public_user
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserRegistered, status_code=status.HTTP_201_CREATED)
 def register_user(payload: UserCreate):
     return create_user(payload.email, payload.password, UserRole.USER,
                        payload.name, payload.phone, payload.address)
@@ -46,7 +46,7 @@ def put_user(user_id: int, payload: UserUpdate, current_user: dict = Depends(get
     return update_user(user_id, changes)
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{user_id}", response_model=None, status_code=status.HTTP_204_NO_CONTENT)
 def remove_user(user_id: int, current_user: dict = Depends(get_current_user)):
     if current_user.doc_id != user_id and current_user.get("role") != "admin":
         raise HTTPException(

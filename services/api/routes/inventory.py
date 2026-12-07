@@ -90,7 +90,7 @@ def post_outbound(
 def get_orders(session: Session = Depends(get_db)):
     movements = []
     for kind, sku, movement in list_movements(session):
-        common = {"movement_type": kind, "sku": sku.model_dump()}
+        common = {"movement_type": kind, "sku": _sku_response(session, sku)}
         movements.append({**common, "entry": movement if kind == "entry" else None,
                           "exit": movement if kind == "exit" else None})
     return movements
