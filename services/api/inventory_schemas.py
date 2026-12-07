@@ -86,11 +86,32 @@ class SKUInMovementResponse(BaseModel):
     current_stock: int
 
 
+class StockEntryInMovementResponse(BaseModel):
+    id: int
+    quantity: int
+    reference: str
+    warehouse: Warehouse
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StockExitInMovementResponse(BaseModel):
+    id: int
+    quantity: int
+    exit_type: ExitType
+    tracking_number: str | None
+    warehouse: Warehouse
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class StockMovementResponse(BaseModel):
     movement_type: Literal["entry", "exit"]
     sku: SKUInMovementResponse
-    entry: StockEntryResponse | None = None
-    exit: StockExitResponse | None = None
+    entry: StockEntryInMovementResponse | None = None
+    exit: StockExitInMovementResponse | None = None
 
     @model_validator(mode="after")
     def match_movement_relation(self):
