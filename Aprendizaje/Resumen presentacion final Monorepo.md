@@ -279,3 +279,16 @@ Se desarrollaron el listado y filtros de candidatos, la actualización visual de
 - **Aprendizaje:** persistencia local y almacenamiento de servidor son cosas distintas.
 
 **Nota didáctica:** [feature-hito-3-talent-pipeline-tracker.md](feature-hito-3-talent-pipeline-tracker.md)
+
+---
+
+## PR #20 — `feature/serialization-audit` — Auditoría e implementación de contratos de serialización
+
+Se auditó la salida de las 39 operaciones HTTP de dominio de la API y se añadieron modelos Pydantic de respuesta para hacer explícitos los campos permitidos. Se verificaron 27 paths OpenAPI, 60 pruebas aprobadas y tres rutas mediante `TestClient` con almacenamiento temporal. El PR #20 fue fusionado en `main`; la serialización no certifica permisos ni resuelve por sí sola decisiones de privacidad como la exposición opcional de `user_uuid`.
+
+- **Problema:** algunas respuestas podían depender de diccionarios abiertos o de documentos de persistencia, con contratos poco claros y riesgo de publicar campos no previstos.
+- **Construcción:** auditoría documentada y modelos de salida en auth, usuarios, records/notas, inventario, proveedores e incidentes/análisis; contratos HTTP explícitos para 204 y CSV.
+- **Impacto/resultado:** 39 operaciones de dominio con contrato verificado; se registraron 60 pruebas aprobadas y smoke tests aislados. No se modificó la arquitectura de persistencia.
+- **Aprendizaje:** un DTO limita y documenta la respuesta, pero el control de acceso y la minimización de datos requieren decisiones independientes.
+
+**Nota didáctica:** [feature-serialization-audit.md](feature-serialization-audit.md)
