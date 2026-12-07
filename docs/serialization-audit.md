@@ -1,11 +1,11 @@
-# Fase 1 — Auditoría de serialización de la API
+# Auditoría de serialización de la API — Fases 1, 2 y 3
 
 **Rama:** `feature/serialization-audit`
 **Base:** `main` sincronizada con `origin/main` (fetch; `main...origin/main` = `0 0`).
 **Ubicación canónica:** `docs/serialization-audit.md` (no hay copia de este informe en otra ruta).
-**Alcance:** aplicación `services/api/main.py` y todos los routers montados por ella. No se han modificado routers, endpoints ni contratos de aplicación. Este informe es diagnóstico y propuesta, no implementación.
+**Alcance:** aplicación `services/api/main.py` y todos los routers montados por ella. Las matrices de Fase 1 conservan el diagnóstico histórico; el estado vigente y la verificación final se registran en «Resultados de Fase 3».
 
-## Verificación del backend
+## Verificación inicial del backend (Fase 1)
 
 - Aplicación: `services.api.main:app`, título `TrackFlow API`.
 - Intérprete del proyecto: `.venv/bin/python` (Python 3.12); FastAPI 0.165.0 y Uvicorn 0.55.0 importan correctamente.
@@ -14,7 +14,7 @@
 - Rutas utilitarias OpenAPI (`GET/HEAD /openapi.json`, `/docs`, `/docs/oauth2-redirect`, `/redoc`) no son endpoints de dominio y se excluyen de las tablas. OpenAPI publica **27 paths y 39 operaciones HTTP** de dominio (GET/POST/PATCH/PUT/DELETE; excluye HEAD implícito y las rutas de documentación).
 - Convenciones de clasificación: **✅ Ya serializado** = hay respuesta explícita `response_model` o un contrato de salida estructurado inequívoco (p. ej. CSV/204); **⚠️ Parcialmente serializado** = respuesta dict/JSON explícita, pero falta un schema de salida que limite y valide campos/relaciones; **❌ Sin serializar** = salida de datos de dominio sin contrato de respuesta y con forma potencialmente cruda/abierta. La marca describe el contrato de serialización, no sustituye una auditoría de autorización.
 
-## 1. Autenticación y cuentas (prioridad de revisión)
+## 1. Autenticación y cuentas (diagnóstico histórico de Fase 1)
 
 | Método y ruta                | Propósito / acceso                                                | Respuesta actual                                                                          | Estado                      |
 | ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------- |
@@ -45,7 +45,7 @@
 - **`email` en rutas autenticadas:** `/auth/me` devuelve el email de la identidad del token; es apropiado para mostrar la cuenta propia. `/users` solo admin devuelve email de cada cuenta; `/users/{user_id}` y `PUT` lo devuelven al propietario o admin, y solo admin puede modificarlo. No ampliar el email a relaciones/listados de records/incidencias/movimientos ni a perfiles de otros usuarios sin autorización explícita y minimización. Los endpoints de perfil self-service no incluyen email.
 - La clasificación de serialización no certifica control de acceso: las rutas públicas listadas y el alcance de autorización de datos requieren validación de seguridad independiente.
 
-## 2. Proveedores
+## 2. Proveedores (diagnóstico histórico de Fase 1)
 
 | Método y ruta                           | Propósito / acceso                                                             | Respuesta actual                                     | Estado            |
 | --------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------- | ----------------- |
@@ -58,7 +58,7 @@
 
 `Supplier` constituye un contrato tipado, con extras prohibidos y reglas de dominio. No se detecta trabajo obligatorio de serialización para estas respuestas. Pendiente de auditoría de autorización separada: los GET son anónimos por compatibilidad documentada; decidir si datos como email/contacto/cuenta bancaria forman parte del modelo público y aplicar DTO distinto si el directorio debe ser público. No devolver documentos TinyDB completos si en el futuro se añaden campos internos.
 
-## 3. Candidaturas y notas (`/records`)
+## 3. Candidaturas y notas (`/records`; diagnóstico histórico de Fase 1)
 
 Todas las rutas del router requieren usuario autenticado. Los modelos de **entrada** `RecordInput` y `RecordPatch` tienen `extra="allow"`; no son contratos de respuesta y `RecordPatch` admite propiedades arbitrarias.
 
@@ -75,7 +75,7 @@ Todas las rutas del router requieren usuario autenticado. Los modelos de **entra
 
 **Por qué y propuesta:** los documentos completos de records salen de persistencia sin lista permitida de campos. `RecordInput` permite extras y `RecordPatch` acepta arbitrarios; pueden colarse campos internos/futuros (p. ej. anotaciones privadas, evaluación, identificadores de almacenamiento), sobre-extraer PII o alterar la forma entre registros. `clean()` solo normaliza `new` a `received/pending`; no filtra ni valida. Introducir `RecordResponse` con `id`, `full_name`, `email`, `phone`, `position`, `experience_years`, estados/etapas tipados, `created_at` y únicamente relaciones/campos que el cliente necesita. Las notas deben ser un DTO `NoteResponse` (`id`, `author` o identificador de autor según política, `content` autorizado, `created_at`) y listas deben envolver `data`/`total` en `RecordListResponse`. No incluir el registro TinyDB ni claves extra. Revisar además si todos los usuarios autenticados pueden leer toda la PII: serializar no corrige autorización.
 
-## 4. Inventario (`/inventory`)
+## 4. Inventario (`/inventory`; diagnóstico histórico de Fase 1)
 
 | Método y ruta                      | Propósito / acceso                              | Respuesta actual                                                                     | Estado            |
 | ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------- |
@@ -88,7 +88,7 @@ Todas las rutas del router requieren usuario autenticado. Los modelos de **entra
 
 Los modelos de respuesta limitan columnas, pero revisar minimización de `user_uuid` en respuestas de entrada/salida: es identificador del usuario que ejecutó movimiento y se expone actualmente tanto en POST como en `GET /inventory/orders`, que no exige autenticación. Si el consumidor público no lo necesita, excluirlo de `StockEntryResponse`/`StockExitResponse` públicos o proteger el listado; nunca devolver el ORM completo. `StockMovementResponse.sku` es `SKUCreate` y omite `id`/`current_stock`, aunque son datos probablemente útiles en listado; definir un DTO dedicado (p. ej. `SKUInMovementResponse`) con los campos mínimos necesarios y tipar exactamente `entry` o `exit` según `movement_type`. No serializar ambas relaciones completas ni expandir el modelo ORM sin criterio. También revisar si listados anónimos de movimientos son intencionales.
 
-## 5. Incident manager (`/api/incidents`)
+## 5. Incident manager (`/api/incidents`; diagnóstico histórico de Fase 1)
 
 La autenticación del router es obligatoria por defecto; `TRACKFLOW_AUTH_REQUIRED=false|0|no` permite desactivarla para desarrollo local. No habilitar ese modo en producción.
 
@@ -102,7 +102,7 @@ La autenticación del router es obligatoria por defecto; `TRACKFLOW_AUTH_REQUIRE
 
 **Por qué y propuesta:** el alta valida los datos y genera ID/fechas del servidor, pero la respuesta no está ligada a un contrato de salida. Las lecturas retornan el documento TinyDB y el patch lo vuelve a exponer completo; campos internos añadidos en persistencia podrían filtrarse y la evolución rompe consumidores. Crear `IncidentResponse` con `id`, `title`, `description`, `branch`, `category`, `status`, `origin`, `created_at`, `updated_at` solo si aplican y se autorizan; serializar las tres rutas de lectura/patch y el alta con ese modelo. Para lista, usar `IncidentListResponse` o lista tipada con paginación definida. `IncidentSummaryResponse` debe fijar contadores y claves/enums. No anidar usuario, auditoría interna ni documentos enteros; si hace falta autor, incluir solo un identificador/pseudónimo autorizado.
 
-## 6. Analizador CSV (`main.py`)
+## 6. Analizador CSV (`main.py`; diagnóstico histórico de Fase 1)
 
 | Método y ruta                       | Propósito / acceso                                                                  | Respuesta actual                                                                                                                                 | Estado                      |
 | ----------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
@@ -111,7 +111,7 @@ La autenticación del router es obligatoria por defecto; `TRACKFLOW_AUTH_REQUIRE
 
 **Propuesta:** análisis define ya una estructura explícita, pero un `IncidentAnalysisResponse` (con submodelos tipados para resumen, errores, categorías y estados; promedio nullable) estabilizaría OpenAPI y evitaría que un cambio accidental añada campos o cambie tipos. Mantener `analysis_id` como referencia opaca y no devolver filas CSV/personales completas en errores; limitar ejemplos/detalles de error a lo necesario. Export es un formato binario/texto contractual distinto, por lo que `response_model` no aplica: fijar Content-Type, nombre de archivo y no incluir datos fuera del CSV esperado.
 
-## 7. Qué significa cada clasificación y prioridades
+## 7. Qué significa cada clasificación y prioridades propuestas en Fase 1
 
 | Clasificación               | Criterio utilizado                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +121,7 @@ La autenticación del router es obligatoria por defecto; `TRACKFLOW_AUTH_REQUIRE
 
 **Prioridad propuesta para la Fase 2, sujeta a revisión:** (1) records, por PII y `extra="allow"`; (2) lecturas/patch de incidentes por salida TinyDB cruda; (3) movimientos de inventario por `user_uuid` y lectura sin auth; (4) respuestas dict pequeñas de auth y analizador, por contrato/documentación; (5) autorización y minimización de email/contacto en rutas públicas, como trabajo de seguridad complementario. No hay evidencia en esta auditoría de que `/auth/me` o `UserPublic` expongan `hashed_password`; la propuesta es añadir tests de regresión que lo prohíban.
 
-## 8. Revisión por endpoint: necesidad y payload objetivo
+## 8. Revisión histórica por endpoint: necesidad y payload objetivo (Fase 1)
 
 Esta matriz complementa las tablas anteriores: registra para **cada una de las 39 operaciones** si necesita trabajo de serialización y, en caso afirmativo, por qué y cuál sería el contrato de salida. Las recomendaciones son propuestas de Fase 2, no cambios hechos. En endpoints ✅, el payload objetivo es conservar el contrato explícito actual; se anotan riesgos funcionales/privacidad que no cambian su clasificación.
 
@@ -193,22 +193,22 @@ Esta matriz complementa las tablas anteriores: registra para **cada una de las 3
 
 ## Fase 2 implementada: contratos de salida objetivo
 
-Los siguientes contratos son los campos allowlisted de salida tras la implementación de Fase 2. Las relaciones se mantienen explícitas: perfiles no anidan usuario; notas solo aparecen dentro de `RecordResponse` como lista de `NoteResponse`; incidentes no anidan usuario ni auditoría; los movimientos incluyen una proyección mínima del SKU y exactamente una relación `entry` o `exit`; las respuestas de inventario no incluyen el FK `user_uuid`. Los endpoints 204 y la exportación CSV son excepciones de protocolo: no tienen cuerpo JSON y declaran `response_model=None`.
+Los siguientes contratos son los campos allowlisted de salida tras la implementación de Fase 2. Las relaciones se mantienen explícitas: perfiles no anidan usuario; notas solo aparecen dentro de `RecordResponse` como lista de `NoteResponse`; incidentes no anidan usuario ni auditoría; los movimientos incluyen una proyección mínima del SKU y exactamente una relación `entry` o `exit`. Las respuestas de entrada/salida de inventario pueden incluir `user_uuid` opcional cuando está disponible; este campo se conserva deliberadamente por compatibilidad. Los endpoints 204 y la exportación CSV son excepciones de protocolo: no tienen cuerpo JSON y declaran `response_model=None`.
 
-| Operación/es modificada/s                                                                                                    | Payload de salida objetivo                                                                                                                    | Relaciones / exclusiones                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`                                      | `MessageResponse {message: str}`                                                                                                              | Sin email, contraseña, hash, token ni usuario. Forgot mantiene mensaje genérico.                                                    |
-| `POST /users`                                                                                                                | `UserRegistered {id, is_active, role, created_at}`                                                                                            | Omite email para no repetir PII en la respuesta pública; sin perfil ni secretos.                                                    |
-| `GET /records`                                                                                                               | `RecordListResponse {data: list[RecordResponse], total}`; cada elemento incluye campos declarados de candidatura, estado/etapa, fecha y notas | No expone claves TinyDB/extra; notas anidadas como `NoteResponse`; ficheros restringidos a `name,type,size,content_base64`.         |
-| `POST /records`                                                                                                              | `RecordResponse`                                                                                                                              | `RecordCreateInput` permite campos declarados y compatibilidad heredada `status`/`stage`, normalizados; sin extras.                 |
-| `GET /records/{record_id}`, `PUT /records/{record_id}`, `PATCH /records/{record_id}`                                         | `RecordResponse`                                                                                                                              | PUT acepta campos de candidatura; PATCH solo `status`/`stage`. Notas son la única relación anidada.                                 |
-| `GET /records/{record_id}/notes`, `POST /records/{record_id}/notes`                                                          | `list[NoteResponse]` / `NoteResponse {id, author, content, created_at}`                                                                       | Proyección plana de nota; no se anida autor ni entidad completa.                                                                    |
-| `POST /api/incidents`, `GET /api/incidents`, `GET /api/incidents/{incident_id}`, `PATCH /api/incidents/{incident_id}/status` | `IncidentResponse {id,title,description,category,status,origin,branch,created_at,updated_at}`                                                 | Sin usuario/FK/auditoría ni otros campos TinyDB. Requests Pydantic conservan validación histórica 400 para requeridos/campos extra. |
-| `GET /api/incidents/summary`                                                                                                 | `IncidentSummaryResponse {total,status,category,origin,branch}`                                                                               | Solo mapas de contadores; sin documentos ni relaciones.                                                                             |
-| `POST /api/incidents/analyze`                                                                                                | `IncidentAnalysisResponse {analysis_id,summary,errors,categories,statuses,closed_satisfaction_average}`                                       | Submodelo de resumen; no filas CSV ni datos personales.                                                                             |
-| `POST /inventory/orders/inbound`, `POST /inventory/orders/outbound`, `GET /inventory/orders`                                 | Responses tipados de movimiento; el listado incluye `SKUInMovementResponse {id,name,sku,category,warehouse,current_stock}`                    | Sin `user_uuid`; SKU es proyección plana y el movimiento valida exactamente una relación entry/exit.                                |
-| `DELETE /users/{user_id}`, `DELETE /suppliers/{supplier_id}`, `DELETE /records/{record_id}/notes/{note_id}`                  | `response_model=None`; HTTP 204 sin cuerpo                                                                                                    | Excepción de protocolo: no existe payload JSON que serializar.                                                                      |
-| `GET /api/incidents/results/export`                                                                                          | `response_model=None`; CSV contractual                                                                                                        | Excepción de protocolo: `text/csv` y `Content-Disposition`, sin modelo JSON.                                                        |
+| Operación/es modificada/s                                                                                                    | Payload de salida objetivo                                                                                                                    | Relaciones / exclusiones                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`                                      | `MessageResponse {message: str}`                                                                                                              | Sin email, contraseña, hash, token ni usuario. Forgot mantiene mensaje genérico.                                                      |
+| `POST /users`                                                                                                                | `UserRegistered {id, is_active, role, created_at}`                                                                                            | Omite email; sin perfil ni secretos.                                                                                                  |
+| `GET /records`                                                                                                               | `RecordListResponse {data: list[RecordResponse], total}`; cada elemento incluye campos declarados de candidatura, estado/etapa, fecha y notas | No expone claves TinyDB/extra; notas anidadas como `NoteResponse`; ficheros restringidos a `name,type,size,content_base64`.           |
+| `POST /records`                                                                                                              | `RecordResponse`                                                                                                                              | `RecordCreateInput` permite campos declarados y compatibilidad heredada `status`/`stage`, normalizados; sin extras.                   |
+| `GET /records/{record_id}`, `PUT /records/{record_id}`, `PATCH /records/{record_id}`                                         | `RecordResponse`                                                                                                                              | PUT acepta campos de candidatura; PATCH solo `status`/`stage`. Notas son la única relación anidada.                                   |
+| `GET /records/{record_id}/notes`, `POST /records/{record_id}/notes`                                                          | `list[NoteResponse]` / `NoteResponse {id, author, content, created_at}`                                                                       | Proyección plana de nota; no se anida autor ni entidad completa.                                                                      |
+| `POST /api/incidents`, `GET /api/incidents`, `GET /api/incidents/{incident_id}`, `PATCH /api/incidents/{incident_id}/status` | `IncidentResponse {id,title,description,category,status,origin,branch,created_at,updated_at}`                                                 | Sin usuario/FK/auditoría ni otros campos TinyDB. Requests Pydantic conservan validación histórica 400 para requeridos/campos extra.   |
+| `GET /api/incidents/summary`                                                                                                 | `IncidentSummaryResponse {total,status,category,origin,branch}`                                                                               | Solo mapas de contadores; sin documentos ni relaciones.                                                                               |
+| `POST /api/incidents/analyze`                                                                                                | `IncidentAnalysisResponse {analysis_id,summary,errors,categories,statuses,closed_satisfaction_average}`                                       | Submodelo de resumen; no filas CSV ni datos personales.                                                                               |
+| `POST /inventory/orders/inbound`, `POST /inventory/orders/outbound`, `GET /inventory/orders`                                 | Responses tipados de movimiento; el listado incluye `SKUInMovementResponse {id,name,sku,category,warehouse,current_stock}`                    | `user_uuid` es opcional en respuestas entry/exit; SKU es proyección plana y el movimiento valida exactamente una relación entry/exit. |
+| `DELETE /users/{user_id}`, `DELETE /suppliers/{supplier_id}`, `DELETE /records/{record_id}/notes/{note_id}`                  | `response_model=None`; HTTP 204 sin cuerpo                                                                                                    | Excepción de protocolo: no existe payload JSON que serializar.                                                                        |
+| `GET /api/incidents/results/export`                                                                                          | `response_model=None`; CSV contractual                                                                                                        | Excepción de protocolo: `text/csv` y `Content-Disposition`, sin modelo JSON.                                                          |
 
 Los demás endpoints conservan sus response models existentes y sus payloads allowlisted. En auth, `GET /auth/me` es la única respuesta de identidad cuyo contrato mantiene explícitamente el email de la propia cuenta autenticada; el registro público no lo devuelve. `hashed_password`, contraseñas y tokens internos quedan excluidos de todos los modelos de salida.
 
@@ -222,4 +222,36 @@ Cada operación de las 39 auditadas declara explícitamente `response_model`; la
 - `services/api/models.py`, `inventory_models.py`, `inventory_schemas.py`, `incident_models.py`
 - `services/api/records_database.py`, `incidents_database.py`, `inventory_service.py`
 
-> La primera matriz conserva el diagnóstico del estado inicial de Fase 1; el apartado de Fase 2 registra los contratos implementados.
+> Las matrices iniciales conservan el diagnóstico del estado de Fase 1; el apartado de Fase 2 registra los contratos implementados. El inventario y las comprobaciones actuales de Fase 3 prevalecen ante cualquier diferencia histórica.
+
+## Resultados de Fase 3 — verificación final
+
+**Rama:** `feature/serialization-audit`. **Informe canónico:** `docs/serialization-audit.md`; la búsqueda de archivos con el nombre `serialization-audit` encontró únicamente esta ruta.
+
+### Estado actual de las 39 operaciones
+
+Tras revisar los response models de Fase 2 y ejecutar las comprobaciones descritas a continuación, las 39 operaciones HTTP de dominio quedan verificadas como **✅ contrato de respuesta definido**. Esta marca significa que la respuesta cumple su modelo de salida o su contrato de protocolo; no certifica autorización, privacidad ni ausencia de bugs funcionales. Para dejar una sola matriz corta y legible, las rutas se agrupan por área:
+
+| Área                          | Operaciones verificadas ✅                                                                                                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth, cuentas y perfiles (12) | `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`, `GET /auth/me`, `POST /users`, `GET /users`, `GET /users/{user_id}`, `PUT /users/{user_id}`, `DELETE /users/{user_id}`, `GET /profiles/me`, `PUT /profiles/me`. |
+| Proveedores (6)               | `POST /suppliers`, `GET /suppliers`, `GET /suppliers/{supplier_id}`, `PATCH /suppliers/{supplier_id}/rate`, `PATCH /suppliers/{supplier_id}/status`, `DELETE /suppliers/{supplier_id}`.                                                                                      |
+| Records y notas (8)           | `GET /records`, `POST /records`, `GET /records/{record_id}`, `PUT /records/{record_id}`, `PATCH /records/{record_id}`, `GET /records/{record_id}/notes`, `POST /records/{record_id}/notes`, `DELETE /records/{record_id}/notes/{note_id}`.                                   |
+| Inventario (6)                | `GET /inventory/products`, `POST /inventory/products`, `GET /inventory/products/{sku_id}`, `POST /inventory/orders/inbound`, `POST /inventory/orders/outbound`, `GET /inventory/orders`.                                                                                     |
+| Incidentes y análisis (7)     | `POST /api/incidents`, `GET /api/incidents/summary`, `GET /api/incidents`, `GET /api/incidents/{incident_id}`, `PATCH /api/incidents/{incident_id}/status`, `POST /api/incidents/analyze`, `GET /api/incidents/results/export`.                                              |
+
+**Excepciones explícitas:** `DELETE /users/{user_id}`, `DELETE /suppliers/{supplier_id}` y `DELETE /records/{record_id}/notes/{note_id}` devuelven HTTP 204 sin contenido y tienen `response_model=None`. La exportación CSV usa `response_model=None` porque su cuerpo no es JSON: su contrato es CSV con tipo de contenido y encabezados de descarga. No se considera que estas cuatro rutas carezcan de contrato: el contrato es de protocolo, no un schema JSON.
+
+### Pruebas ejecutadas
+
+- Suite existente: `/workspaces/alvaroferrufino-monorepo-trackflow/.venv/bin/python -m pytest services/api/tests` → **60 passed in 25.50s**.
+- Smoke tests HTTP con `TestClient` contra `services.api.main:app`, bases temporales y sin servicios externos:
+  - `POST /users` con email/password de prueba → HTTP 201; claves exactamente `id`, `is_active`, `role`, `created_at`. Se confirmó que no devuelve email ni secretos.
+  - `POST /auth/forgot-password` para una cuenta inexistente → HTTP 200; clave exactamente `message` (respuesta genérica).
+  - `GET /inventory/products` → HTTP 200 y cuerpo JSON tipo lista (vacía en la base temporal sin catálogo sembrado).
+- OpenAPI: el backend publica 27 paths y 39 operaciones de dominio; las rutas utilitarias de documentación se excluyen del conteo. Los tres endpoints smoke se contrastaron con las formas/modelos de salida definidos.
+- La app se probó en proceso mediante `TestClient`; no se dejó servidor escuchando en un puerto. No se hicieron llamadas a correo, API externas ni bases compartidas.
+
+### Observaciones que siguen fuera del alcance
+
+La marca ✅ solo verifica serialización. La autorización de listados anónimos, revisión de exposición/minimización de `user_uuid` y datos comerciales, y otras decisiones de seguridad siguen requiriendo auditoría propia. Los contratos de respuesta de usuarios no incluyen `hashed_password`; `POST /users` omite email, pero `/auth/me` devuelve el email propio autenticado y `UserPublic` puede devolver email en las rutas protegidas correspondientes. En inventario, `user_uuid` puede aparecer como campo opcional de movimientos: no afirmar que esté excluido.
