@@ -1,8 +1,13 @@
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import CandidateDetail from "./candidate-detail";
-import NotesPanel from "./notes-panel";
 import AuthGuard from "../../lib/auth-guard";
+
+// Notes are secondary to the candidate identity and history; defer their bundle.
+const NotesPanel = dynamic(() => import("./notes-panel"), {
+  loading: () => <p role="status" className="py-4 text-zinc-600">Cargando notas...</p>,
+});
 
 // `export const dynamic` is incompatible with cacheComponents; awaiting params inside Suspense renders per request.
 async function CandidateContent({ params }: { params: Promise<{ id: string }> }) {

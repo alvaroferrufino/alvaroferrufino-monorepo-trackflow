@@ -1,13 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getLabel, getStageLabel, getStageValue, STAGE_LABELS, STATUS_LABELS } from "./lib/labels";
 import { Plus } from "lucide-react";
-import CandidateForm from "@/components/forms/candidate-form";
 import AuthGuard from "./lib/auth-guard";
 import { apiUrl, protectedApiFetch } from "./lib/auth";
+
+// Form is opened only on explicit user action; defer its client bundle until then.
+const CandidateForm = dynamic(() => import("@/components/forms/candidate-form"), {
+  loading: () => <p role="status" className="py-4 text-zinc-600">Cargando formulario...</p>,
+});
 
 interface Application {
   id: string;
@@ -124,14 +129,14 @@ function ApplicationList() {
   }
 
   const query = search.trim().toLocaleLowerCase("es");
-  const applications = currentResult?.status === "success"
+  const applications = useMemo(() => currentResult?.status === "success"
     ? currentResult.data.filter((application) =>
         (!stage || getStageValue(application) === stage) && (
           application.full_name.toLocaleLowerCase("es").includes(query) ||
           application.email.toLocaleLowerCase("es").includes(query)
         ),
       )
-    : [];
+    : [], [currentResult, stage, query]);
   const inputClass = "min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700";
 
   return (

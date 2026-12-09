@@ -15,6 +15,7 @@ from packages.shared.incidents import (
 from ..auth import get_current_user
 from ..incident_models import Incident
 from ..incidents_database import incidents_table
+from ..response_cache import TTLCache
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
@@ -38,6 +39,7 @@ async def incident_auth_dependency(token: str | None = Depends(oauth2_scheme)):
 
 router = APIRouter(prefix="/api/incidents", tags=["incident-manager"],
                    dependencies=[Depends(incident_auth_dependency)])
+incident_summary_cache = TTLCache(ttl_seconds=30)
 
 
 class IncidentCreateRequest(BaseModel):
@@ -139,24 +141,29 @@ def create_incident(payload: IncidentCreateRequest) -> dict:
     table = incidents_table()
     record = model.model_dump(mode="json")
     table.insert(record)
+    incident_summary_cache.invalidate()
     return record
 
 
 @router.get("/summary", response_model=IncidentSummaryResponse)
 def incident_summary() -> dict[str, Any]:
-    table = incidents_table()
-    result = {
-        "total": len(table),
-        "status": dict.fromkeys(STATUSES, 0),
-        "category": dict.fromkeys(CATEGORIES, 0),
-        "origin": dict.fromkeys(ORIGINS, 0),
-        "branch": dict.fromkeys(BRANCHES, 0),
-    }
-    for item in table.all():
-        for field in ("status", "category", "origin", "branch"):
-            value = item.get(field)
-            if value in result[field]:
-                result[field][value] += 1
+    def calculate_summary():
+        table = incidents_table()
+        result = {
+            "total": len(table),
+            "status": dict.fromkeys(STATUSES, 0),
+            "category": dict.fromkeys(CATEGORIES, 0),
+            "origin": dict.fromkeys(ORIGINS, 0),
+            "branch": dict.fromkeys(BRANCHES, 0),
+        }
+        for item in table.all():
+            for field in ("status", "category", "origin", "branch"):
+                value = item.get(field)
+                if value in result[field]:
+                    result[field][value] += 1
+        return result
+
+    result, _hit = incident_summary_cache.get_or_set("all", calculate_summary)
     return result
 
 
@@ -205,5 +212,6 @@ def update_incident_status(
     updated_at = datetime.now(timezone.utc).isoformat()
     table.update({"status": target, "updated_at": updated_at},
                  doc_ids=[item.doc_id])
+    incident_summary_cache.invalidate()
     updated = table.get(doc_id=item.doc_id)
     return _incident(updated)

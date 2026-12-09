@@ -10,9 +10,11 @@ from tinydb import Query as TinyQuery
 
 from ..auth import get_current_user
 from ..records_database import records_table
+from ..response_cache import TTLCache
 
 router = APIRouter(prefix="/records",
                    tags=["records"], dependencies=[Depends(get_current_user)])
+records_cache = TTLCache(ttl_seconds=15)
 
 
 def now_iso() -> str:
@@ -124,16 +126,25 @@ def find_record(record_id: str):
 
 @router.get("", response_model=RecordListResponse)
 def list_records(page: int = Query(1, ge=1), limit: int = Query(100, ge=1, le=100),
-                 status: str | None = None, stage: str | None = None):
-    items = [clean(item) for item in records_table().all()]
-    if status:
-        items = [item for item in items if item.get("status") == status]
-    if stage:
-        items = [item for item in items if item.get("stage") == stage]
-    items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
-    total = len(items)
-    start = (page - 1) * limit
-    return {"data": items[start:start + limit], "total": total}
+                 status: str | None = None, stage: str | None = None,
+                 current_user: dict = Depends(get_current_user)):
+    user_id = current_user.doc_id if hasattr(
+        current_user, "doc_id") else current_user["id"]
+    key = (user_id, page, limit, status, stage)
+
+    def load_records():
+        items = [clean(item) for item in records_table().all()]
+        if status:
+            items = [item for item in items if item.get("status") == status]
+        if stage:
+            items = [item for item in items if item.get("stage") == stage]
+        items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+        total = len(items)
+        start = (page - 1) * limit
+        return {"data": items[start:start + limit], "total": total}
+
+    result, _hit = records_cache.get_or_set(key, load_records)
+    return result
 
 
 @router.post("", response_model=RecordResponse, status_code=201)
@@ -144,6 +155,7 @@ def create_record(payload: RecordCreateInput):
                  "created_at": now_iso(), "notes": []})
     record_id = str(uuid4())
     table.insert({**data, "id": record_id})
+    records_cache.invalidate()
     return clean({**data, "id": record_id})
 
 
@@ -163,6 +175,7 @@ def replace_record(record_id: str, payload: RecordInput):
             data[key] = item_data[key]
     data["id"] = record_id
     table.update(data, doc_ids=[item.doc_id])
+    records_cache.invalidate()
     return clean(data)
 
 
@@ -176,6 +189,7 @@ def patch_record(record_id: str, payload: RecordPatch):
     updated = {**clean(item), **changes, "id": record_id}
     table.update(
         {**changes, **{"status": updated["status"], "stage": updated["stage"]}}, doc_ids=[item.doc_id])
+    records_cache.invalidate()
     return updated
 
 
@@ -192,6 +206,7 @@ def create_note(record_id: str, payload: NoteInput):
             "created_at": now_iso()}
     table.update(
         {"notes": [*item.get("notes", []), note]}, doc_ids=[item.doc_id])
+    records_cache.invalidate()
     return note
 
 
@@ -203,3 +218,4 @@ def delete_note(record_id: str, note_id: str):
     if len(updated) == len(notes):
         raise HTTPException(status_code=404, detail="Note not found")
     table.update({"notes": updated}, doc_ids=[item.doc_id])
+    records_cache.invalidate()

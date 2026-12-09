@@ -90,6 +90,36 @@ def test_records_requires_auth():
     assert TestClient(app).get("/records").status_code == 401
 
 
+def test_records_cache_hit_write_invalidation_and_user_isolation(client, caplog):
+    import logging
+    from services.api.routes.records import records_cache
+
+    records_cache.clear()
+    caplog.set_level(logging.INFO, logger="api.cache")
+    first = client.post("/records", json=record_payload()).json()
+    initial = client.get("/records").json()
+    assert client.get("/records").json() == initial  # hit
+    assert "CACHE MISS" in caplog.text and "CACHE HIT" in caplog.text
+    note = client.post(f"/records/{first['id']}/notes", json={
+        "author": "HR", "content": "Cache invalidation"
+    }).json()
+    assert client.get("/records").json()["data"][0]["notes"] == [note]
+
+    from services.api.auth_service import create_user
+    from services.api.auth_models import UserRole
+    from services.api.auth import create_access_token
+    second_user = create_user(
+        "other@example.com", "another-secret-123", UserRole.USER)
+    from services.api.main import app
+    other = TestClient(app)
+    other.headers["Authorization"] = f"Bearer {create_access_token(second_user['id'])}"
+    # Distinct key per identity: the second user's first lookup is a miss.
+    response = other.get("/records")
+    assert response.status_code == 200
+    assert response.json() == client.get("/records").json()
+    assert caplog.text.count("CACHE MISS") >= 3
+
+
 def test_record_validation_pagination_and_not_found(client):
     invalid = client.post("/records", json=record_payload(experience_years=51))
     assert invalid.status_code == 422

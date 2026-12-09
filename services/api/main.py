@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import secrets
+import time
 from collections import OrderedDict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -75,6 +76,27 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="TrackFlow API", lifespan=lifespan)
 logger = logging.getLogger(__name__)
+timing_logger = logging.getLogger("api.timing")
+
+
+@app.middleware("http")
+async def log_request_timing(request: Request, call_next):
+    started = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        timing_logger.info(
+            "%s %s -> %s | %.1fms",
+            request.method,
+            request.url.path,
+            status_code,
+            elapsed_ms,
+        )
+
 app.include_router(suppliers_router)
 app.include_router(auth_router)
 app.include_router(users_router)
