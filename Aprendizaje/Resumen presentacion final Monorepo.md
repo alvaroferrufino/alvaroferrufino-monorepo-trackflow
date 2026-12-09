@@ -279,3 +279,16 @@ Se desarrollaron el listado y filtros de candidatos, la actualización visual de
 - **Aprendizaje:** persistencia local y almacenamiento de servidor son cosas distintas.
 
 **Nota didáctica:** [feature-hito-3-talent-pipeline-tracker.md](feature-hito-3-talent-pipeline-tracker.md)
+
+---
+
+## Rama `feature/caching-optimisation` — Caché TTL y optimización de carga
+
+Se optimizaron lecturas seleccionadas de FastAPI mediante una caché con expiración e invalidación tras escrituras, y se añadieron mediciones de duración por solicitud. En Next.js se difirieron dos componentes secundarios y se memoizó el filtrado del pipeline. El PR #21 se mergeó en `main`. El informe registra las decisiones para 39 operaciones; el coste/frecuencia son estimaciones cualitativas y la medición local no constituye una comparación controlada de speedup.
+
+- **Problema:** evitar recomputación repetida en lecturas agregadas/listados y no cargar módulos de interfaz antes de necesitarlos, sin ignorar privacidad ni frescura.
+- **Construcción:** middleware `api.timing`, `TTLCache` para `GET /records` (15 s, clave con usuario y filtros) y `GET /api/incidents/summary` (30 s, agregados), invalidación tras escrituras; Lazy Loading de `CandidateForm` y `NotesPanel`, más `useMemo` para `applications`.
+- **Impacto/resultado:** se añadieron pruebas backend y frontend y el PR #21 quedó integrado en `main`; no se presenta la muestra de TestClient como mejora cuantitativa demostrada. La caché in-process no coordina invalidaciones entre workers.
+- **Aprendizaje:** TTL, clave e invalidación forman una sola decisión; optimizar sin medir y aislar datos puede cambiar el coste por riesgos de consistencia o privacidad.
+
+**Nota didáctica:** [feature-caching-optimisation.md](feature-caching-optimisation.md)
