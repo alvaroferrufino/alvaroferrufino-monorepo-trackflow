@@ -292,3 +292,16 @@ Se optimizaron lecturas seleccionadas de FastAPI mediante una caché con expirac
 - **Aprendizaje:** TTL, clave e invalidación forman una sola decisión; optimizar sin medir y aislar datos puede cambiar el coste por riesgos de consistencia o privacidad.
 
 **Nota didáctica:** [feature-caching-optimisation.md](feature-caching-optimisation.md)
+
+---
+
+## Rama `docs/telemetry-design-plan` — Diseño de telemetría para TrackFlow
+
+Se definió un catálogo de telemetría para describir qué señales operativas convendría recoger, con qué campos y desde qué capa del monorepo. El diseño incluye 21 eventos, esquemas Draft-07 y reglas de privacidad, y quedó integrado en `main` mediante el PR #22. No se añadió instrumentación a la aplicación ni se afirma que los eventos se emitan en producción.
+
+- **Problema:** faltaba un contrato común para medir operaciones útiles sin copiar datos sensibles ni confundir dimensiones de distintos dominios.
+- **Construcción:** `docs/telemetry/telemetry-plan.md` y `docs/telemetry/event-schemas.json`; catálogo de 21 eventos (5 `mandatory` y 16 `identified_opportunity`), Event Envelope, allowlists cerradas y mapa futuro para backend/API, middleware y frontend/backoffice.
+- **Impacto/resultado:** el diseño documental se fusionó en `main` por PR #22 (`ea4fdf6`); la validación Draft-07 y la paridad de eventos se reportaron correctas. No equivale a emisores, transporte o paneles desplegados.
+- **Aprendizaje:** un contrato de telemetría debe definir semántica, privacidad y entrega antes de instrumentar; país de proveedor y ubicación de almacén son dimensiones separadas.
+
+**Nota didáctica:** [plan-diseno-telemetria-trackflow.md](plan-diseno-telemetria-trackflow.md)
