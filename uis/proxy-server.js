@@ -2,7 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = "/app";
+const root = process.env.TRACKFLOW_UI_ROOT || "/app";
 const apiOrigin = new URL(process.env.TRACKFLOW_API_ORIGIN || "http://api:8000");
 const mime = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 
@@ -80,6 +80,10 @@ function createTrackerProxy() {
 if (process.env.TRACKFLOW_PROXY_MODE === "tracker") {
   createTrackerProxy();
 } else {
-  createUiServer("public", 3000);
-  createUiServer("backoffice", 3001);
+  if (process.env.TRACKFLOW_TEST_PORT) {
+    createUiServer("backoffice", Number(process.env.TRACKFLOW_TEST_PORT));
+  } else {
+    createUiServer("public", 3000);
+    createUiServer("backoffice", 3001);
+  }
 }
