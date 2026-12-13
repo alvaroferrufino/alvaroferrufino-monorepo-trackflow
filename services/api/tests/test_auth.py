@@ -71,6 +71,34 @@ def test_registration_login_me_profile_crud(client):
     assert client.get("/profiles/me", headers=headers).status_code == 401
 
 
+def test_login_emits_coarse_auth_events_without_identity(monkeypatch, client):
+    from services.api.routes import auth as auth_routes
+
+    emitted = []
+    monkeypatch.setattr(auth_routes, "publish_event",
+                        lambda event_type, properties, user_id=None:
+                        emitted.append((event_type, properties, user_id)))
+    user = register(client)
+    assert client.post("/auth/login", json={
+        "email": "user@example.com", "password": "wrong-password",
+    }).status_code == 401
+    assert client.post("/auth/login", json={
+        "email": "user@example.com", "password": "secret-pass-123",
+    }).status_code == 200
+
+    assert [event[0] for event in emitted] == [
+        "login_failed", "login_succeeded"]
+    assert emitted[0][1] == {
+        "auth_method": "password", "reason_code": "invalid_credentials",
+        "outcome": "failure",
+    }
+    assert emitted[1][1] == {
+        "auth_method": "password", "outcome": "success", "actor_role": "user",
+    }
+    assert emitted[0][2] is None
+    assert emitted[1][2] == str(user["id"])
+
+
 def test_authentication_failures_and_expired_token(client):
     register(client)
     assert client.get("/auth/me").status_code == 401

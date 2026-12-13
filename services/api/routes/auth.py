@@ -19,6 +19,7 @@ from ..password_reset_service import (
     request_password_reset,
     reset_password,
 )
+from .telemetry import publish_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,9 +28,23 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def login(payload: LoginRequest):
     user = get_user_by_email(payload.email)
     if user is None or not user.get("is_active", False) or not bcrypt.verify(payload.password, user["hashed_password"]):
+        try:
+            publish_event("login_failed", {
+                "auth_method": "password", "reason_code": "invalid_credentials",
+                "outcome": "failure",
+            })
+        except Exception:
+            pass
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Incorrect email or password",
                             headers={"WWW-Authenticate": "Bearer"})
+    try:
+        publish_event("login_succeeded", {
+            "auth_method": "password", "outcome": "success",
+            "actor_role": user.get("role") if user.get("role") in {"admin", "manager", "user"} else None,
+        }, str(user.doc_id))
+    except Exception:
+        pass
     return {"access_token": create_access_token(user.doc_id), "token_type": "bearer"}
 
 

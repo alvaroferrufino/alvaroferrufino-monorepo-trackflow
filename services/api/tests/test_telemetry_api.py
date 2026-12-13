@@ -175,6 +175,24 @@ def test_outbox_retries_with_backoff_then_dead_letters(telemetry_client, monkeyp
         assert row.next_attempt_at is None
 
 
+def test_telemetry_endpoint_environment_forwards_pending_event(telemetry_client, monkeypatch):
+    from services.api.routes import telemetry
+
+    calls = []
+    monkeypatch.delenv("TRACKFLOW_TELEMETRY_FORWARD_URL", raising=False)
+    monkeypatch.setenv("TELEMETRY_ENDPOINT", "https://sink.example/events")
+    monkeypatch.setattr(telemetry.httpx, "post", lambda url, **kwargs:
+                        calls.append((url, kwargs)) or type("Response", (), {
+                            "raise_for_status": lambda self: None,
+                        })())
+    event = _event()
+    response = telemetry_client.post(
+        "/telemetry/events", json={"events": [event]})
+
+    assert response.status_code == 200
+    assert calls[0][0] == "https://sink.example/events"
+
+
 def test_dead_letter_admin_inspection_and_retry(telemetry_client, monkeypatch):
     from services.api import database
     from services.api.routes import telemetry
@@ -193,10 +211,11 @@ def test_dead_letter_admin_inspection_and_retry(telemetry_client, monkeypatch):
     assert anonymous.status_code == 401
 
     # Register in the isolated auth store, then grant the admin role.
-    user = register(telemetry_client)
+    user = register(telemetry_client, email="telemetry-admin@example.com")
     from services.api.auth_service import update_user
     update_user(user["id"], {"role": "admin"})
-    headers = {"Authorization": f"Bearer {token_for(telemetry_client)}"}
+    headers = {
+        "Authorization": f"Bearer {token_for(telemetry_client, email='telemetry-admin@example.com')}"}
     listed = telemetry_client.get(
         "/admin/telemetry/dead-letters", headers=headers)
     assert listed.status_code == 200

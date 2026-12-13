@@ -19,22 +19,11 @@
       let data = null;
       try { data = await response.json(); } catch { /* Hide unexpected server response */ }
       if (!response.ok || typeof data?.access_token !== "string") {
-        window.TrackFlowTelemetry?.track("login_failed", {
-          auth_method: "password",
-          reason_code: response.status === 401 ? "invalid_credentials" : "request_failed",
-          outcome: "failure",
-        });
         throw new Error(response.status === 401 ? "Correo o contraseña incorrectos." : "No se pudo iniciar sesión. Comprueba los datos e inténtalo de nuevo.");
       }
-      window.TrackFlowTelemetry?.track("login_succeeded", { auth_method: "password", outcome: "success" });
       window.localStorage.setItem(window.TrackFlowAuth.TOKEN_KEY, data.access_token);
       window.location.replace(next);
     } catch (error) {
-      if (error instanceof TypeError) {
-        window.TrackFlowTelemetry?.track("login_failed", {
-          auth_method: "password", reason_code: "network_error", outcome: "failure",
-        });
-      }
       message.textContent = error instanceof TypeError
         ? "No se puede conectar con la API. Comprueba que el servicio esté disponible e inténtalo de nuevo."
         : error.message;

@@ -215,7 +215,10 @@ def _store_event(event: TelemetryEvent) -> bool:
 
 
 def _deliver_pending(limit: int = 100) -> int:
-    endpoint = os.environ.get("TRACKFLOW_TELEMETRY_FORWARD_URL")
+    # TELEMETRY_ENDPOINT is the project-level setting. Keep the older name as
+    # a backwards-compatible override for existing deployments.
+    endpoint = (os.environ.get("TRACKFLOW_TELEMETRY_FORWARD_URL")
+                or os.environ.get("TELEMETRY_ENDPOINT"))
     if not endpoint or database.engine is None:
         return 0
     if not _delivery_lock.acquire(blocking=False):

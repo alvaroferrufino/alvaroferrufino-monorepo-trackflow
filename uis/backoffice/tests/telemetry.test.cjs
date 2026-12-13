@@ -72,12 +72,31 @@ test("20 events trigger one batch POST", async () => {
   });
 
   for (let index = 0; index < 20; index += 1) {
-    telemetry.service.track("backoffice_module_opened", { module: "inventory" });
+    telemetry.service.track("backoffice_module_opened", { module: `inventory-${index}` });
   }
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(calls, 1);
   assert.equal(payload.events.length, 20);
+});
+
+test("module and inventory-list telemetry are throttled", async () => {
+  const telemetry = createTelemetry({ sendBeacon: () => true });
+  telemetry.service.track("backoffice_module_opened", { module: "inventory" });
+  telemetry.service.track("backoffice_module_opened", { module: "inventory" });
+  const listProperties = {
+    warehouse: null, client_id: null, product_id: null, product_category: null,
+    quantity: null, filter_count: 0, result_count_bucket: "0",
+  };
+  telemetry.service.track("inventory_list_viewed", listProperties);
+  telemetry.service.track("inventory_list_viewed", listProperties);
+  let body;
+  telemetry.root.navigator.sendBeacon = (_url, payload) => { body = payload; return true; };
+  telemetry.root.document.visibilityState = "hidden";
+  telemetry.documentListeners.visibilitychange();
+  const events = JSON.parse(await body.text()).events;
+  assert.equal(events.filter((event) => event.event_type === "backoffice_module_opened").length, 1);
+  assert.equal(events.filter((event) => event.event_type === "inventory_list_viewed").length, 1);
 });
 
 test("failed batches are retried three times and then discarded", async () => {
@@ -86,7 +105,7 @@ test("failed batches are retried three times and then discarded", async () => {
     fetch: async () => { calls += 1; return { ok: false }; },
   });
   for (let index = 0; index < 20; index += 1) {
-    telemetry.service.track("backoffice_module_opened", { module: "inventory" });
+    telemetry.service.track("backoffice_module_opened", { module: `inventory-${index}` });
   }
   await new Promise((resolve) => setTimeout(resolve, 2000));
   assert.equal(calls, 4);
@@ -99,14 +118,14 @@ test("failed batch persists only allowlisted envelopes for the tab session", asy
   });
   for (let index = 0; index < 20; index += 1) {
     telemetry.service.track("backoffice_module_opened", {
-      module: "inventory", entry_point: "direct_navigation", email: "private@example.test",
+      module: `inventory-${index}`, entry_point: "direct_navigation", email: "private@example.test",
     });
   }
   await new Promise((resolve) => setTimeout(resolve, 1800));
   const saved = JSON.parse(telemetry.storage.get("trackflow.telemetry.pending.v1"));
   assert.equal(saved.length, 20);
   assert.deepEqual(saved[0].event.properties, {
-    module: "inventory", entry_point: "direct_navigation",
+    module: "inventory-0", entry_point: "direct_navigation",
   });
 
   let resent;

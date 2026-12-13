@@ -9,6 +9,8 @@
   const PERSISTENCE_KEY = "trackflow.telemetry.pending.v1";
   const PERSISTENCE_TTL_MS = 24 * 60 * 60 * 1000;
   const PERSISTENCE_MAX_EVENTS = 100;
+  const EVENT_DEBOUNCE_MS = 10_000;
+  const LIST_VIEW_THROTTLE_MS = 30_000;
   // Keep this producer-side allowlist synchronized with docs/telemetry/event-schemas.json.
   const PROPERTY_ALLOWLISTS = {
     inbound_order_created: ["warehouse", "client_id", "product_id", "product_category", "quantity", "order_id", "actor_role"],
@@ -40,6 +42,16 @@
   let sessionId = null;
   let sessionUserId = null;
   let inFlight = false;
+  const lastEmittedAt = new Map();
+
+  function shouldEmit(eventType, key, interval) {
+    const now = Date.now();
+    const id = `${eventType}:${key}`;
+    const last = lastEmittedAt.get(id) || 0;
+    if (now - last < interval) return false;
+    lastEmittedAt.set(id, now);
+    return true;
+  }
 
   function restorePending() {
     try {
@@ -201,6 +213,10 @@
   function track(eventType, properties) {
     if (!Object.prototype.hasOwnProperty.call(PROPERTY_ALLOWLISTS, eventType)) return;
     if (!properties || typeof properties !== "object" || Array.isArray(properties)) return;
+    if (eventType === "backoffice_module_opened" &&
+      !shouldEmit(eventType, properties.module, EVENT_DEBOUNCE_MS)) return;
+    if (eventType === "inventory_list_viewed" &&
+      !shouldEmit(eventType, "inventory", LIST_VIEW_THROTTLE_MS)) return;
     const allowed = new Set(PROPERTY_ALLOWLISTS[eventType]);
     const safeProperties = Object.fromEntries(Object.entries(properties).filter(([key]) => allowed.has(key)));
     if (eventType === "session_expired" && !["token_expired", "unauthorized_response"].includes(safeProperties.reason)) return;
