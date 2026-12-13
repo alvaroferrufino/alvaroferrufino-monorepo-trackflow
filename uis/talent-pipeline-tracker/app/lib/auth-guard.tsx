@@ -1,33 +1,37 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { getToken, removeToken } from "./auth";
 
 type AuthGuardProps = { children: ReactNode };
 
 /** Client-side gate for views that require a signed-in user. */
 export default function AuthGuard({ children }: AuthGuardProps) {
-  const router = useRouter();
   const [checked, setChecked] = useState(false);
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    const token = getToken();
+    let token: string | null = null;
+    try {
+      token = getToken();
+    } catch {
+      // Storage may be unavailable (for example, browser privacy settings).
+    }
     if (!token || !hasValidTokenShape(token)) {
-      removeToken();
-      router.replace("/login?next=" + encodeURIComponent(window.location.pathname));
-      const frame = window.requestAnimationFrame(() => setChecked(true));
-      return () => window.cancelAnimationFrame(frame);
+      try { removeToken(); } catch { /* Continue to login even if storage is unavailable. */ }
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace(`/login?next=${next}`);
+      return;
     }
     const frame = window.requestAnimationFrame(() => {
       setAuthorized(true);
       setChecked(true);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [router]);
+  }, []);
 
-  if (!checked || !authorized) return <p role="status">Comprobando sesión...</p>;
+  if (!checked || !authorized) return <main role="status" className="mx-auto w-full max-w-md px-6 py-16">Comprobando sesión… <Link className="underline" href="/login">Ir al inicio de sesión</Link></main>;
   return children;
 }
 
@@ -39,7 +43,7 @@ function hasValidTokenShape(token: string): boolean {
   try {
     const normalizedPayload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(window.atob(normalizedPayload)) as { exp?: unknown };
-    return typeof payload.exp !== "number" || payload.exp * 1000 > Date.now();
+    return typeof payload.exp === "number" && payload.exp * 1000 > Date.now();
   } catch {
     return false;
   }

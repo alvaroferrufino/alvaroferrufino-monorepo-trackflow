@@ -50,16 +50,26 @@ export default function ProfilePage() {
     finally { setSaving(false); }
   }
 
-  return <AuthGuard><main className="mx-auto w-full max-w-xl px-6 py-12">
-    <header className="mb-6 flex items-center justify-between"><h1 className="text-3xl font-semibold">Mi perfil</h1><div className="flex items-center gap-3"><Link className="underline" href="/">Volver al inicio</Link><Link className="rounded border px-4 py-2" href="/account/change-password">Cambiar contraseña</Link><button onClick={logout} className="rounded border px-4 py-2">Cerrar sesión</button></div></header>
+  return <AuthGuard><main lang="es" className="mx-auto w-full max-w-3xl px-4 py-8 font-sans text-zinc-900 sm:px-8">
+    <header className="mb-8 border-l-4 border-emerald-700 pl-4">
+      <p className="text-lg font-semibold text-emerald-800">TrackFlow</p>
+      <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <h1 className="text-2xl font-semibold">Mi perfil</h1>
+        <nav aria-label="Acciones del perfil" className="flex flex-wrap gap-2">
+          <Link className="inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition hover:border-emerald-700 hover:bg-emerald-50 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" href="/">Volver al inicio</Link>
+          <Link className="inline-flex min-h-11 items-center justify-center rounded-md border border-emerald-700 bg-white px-4 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" href="/account/change-password">Cambiar contraseña</Link>
+          <button type="button" onClick={logout} className="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-800 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700">Cerrar sesión</button>
+        </nav>
+      </div>
+    </header>
     {loading ? <p role="status">Cargando perfil…</p> : error && !user ? <p role="alert" className="text-red-700">{error}</p> : user && <>
       <p className="mb-6"><span className="font-medium">Email:</span> {user.email}</p>
       <form onSubmit={submit} className="space-y-4">
-        <label className="block">Nombre<input className="mt-1 w-full rounded border p-2" value={form.name ?? ""} onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))} /></label>
-        <label className="block">Teléfono<input className="mt-1 w-full rounded border p-2" type="tel" value={form.phone ?? ""} onChange={(e) => setForm((current) => ({ ...current, phone: e.target.value }))} /></label>
-        <label className="block">Dirección<textarea className="mt-1 w-full rounded border p-2" value={form.address ?? ""} onChange={(e) => setForm((current) => ({ ...current, address: e.target.value }))} /></label>
+        <label className="block text-sm font-medium text-zinc-800">Nombre<input className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-normal focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" value={form.name ?? ""} onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))} /></label>
+        <label className="block text-sm font-medium text-zinc-800">Teléfono<input className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-normal focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" type="tel" value={form.phone ?? ""} onChange={(e) => setForm((current) => ({ ...current, phone: e.target.value }))} /></label>
+        <label className="block text-sm font-medium text-zinc-800">Dirección<textarea className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-normal focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" rows={4} value={form.address ?? ""} onChange={(e) => setForm((current) => ({ ...current, address: e.target.value }))} /></label>
         {error && <p role="alert" className="text-red-700">{error}</p>}{notice && <p role="status" className="text-green-700">{notice}</p>}
-        <button disabled={saving} className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60">{saving ? "Guardando…" : "Guardar cambios"}</button>
+        <button disabled={saving} className="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-5 py-2 text-sm font-medium text-white transition hover:bg-emerald-800 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Guardando…" : "Guardar cambios"}</button>
       </form>
     </>}
   </main></AuthGuard>;

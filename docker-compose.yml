@@ -48,9 +48,14 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      TRACKFLOW_AUTH_DB: /app/services/api/data/auth.json
+      TRACKFLOW_PASSWORD_RESET_DB: /app/services/api/data/password_reset.json
+      TRACKFLOW_SUPPLIERS_DB: /app/services/api/data/suppliers.json
     volumes:
       - ./services:/app/services
       - ./packages:/app/packages
+      - ./services/api/data:/app/services/api/data
     networks:
       - trackflow_net
 

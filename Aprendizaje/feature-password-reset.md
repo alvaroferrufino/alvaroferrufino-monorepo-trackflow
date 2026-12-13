@@ -80,6 +80,14 @@ El historial identifica el commit `e63968f` con el mensaje de implementación de
 
 En esta documentación no se ejecutó el backend ni la suite. No se afirma que los tests hayan pasado ni que el sistema funcione hoy. Tampoco se presenta una prueba de correo, uso de token o actualización de una cuenta real. Para verificarlo de nuevo habría que seguir las instrucciones del proyecto y ejecutar pruebas aisladas de la API en un entorno controlado, observando solo estados/resultados y sin imprimir configuración.
 
+## Nota operativa: login local en Docker Compose
+
+**Verificado el 2026-12-06 en este workspace; válido solo para el entorno local/de desarrollo.** El login del backoffice (`http://localhost:3001/login.html`) y del Tracker (`http://localhost:3002/login`) usa el backend existente, no una credencial específica por frontend. Inicia los servicios con `docker compose up --build -d api uis tracker`. El `api` escucha internamente en 8000; los proxies reciben `POST /api/auth/login` en 3001 y 3002 y reenvían a `/auth/login`.
+
+La imagen API debe arrancar Uvicorn sin `--reload` para este modo de producción. Compose comparte `services/api/data/` como directorio persistente TinyDB, mediante `TRACKFLOW_AUTH_DB`, `TRACKFLOW_PASSWORD_RESET_DB` y `TRACKFLOW_SUPPLIERS_DB`; así se usa el mismo conjunto local de usuarios que el workspace. En la verificación, `POST /api/auth/login` por 3001 y 3002 devolvió `401 Incorrect email or password` al enviar una contraseña deliberadamente inválida para `alvaroferrufino@msn.com`; esto confirma el enrutamiento, **no** una contraseña válida. No se verificó ni se publica aquí una contraseña de esa cuenta.
+
+Para entrar, usa una cuenta/contraseña de prueba que conozcas o registra una cuenta local nueva con `POST /api/users` (el endpoint asigna el rol `user`) usando una contraseña propia que no reutilices. Luego envía el mismo email y contraseña a `POST /api/auth/login`; conserva el token únicamente en el navegador/cliente local y no lo pegues en documentos ni logs. No cambies a ciegas el password de `alvaroferrufino@msn.com`: es una cuenta nominativa y aquí no se pudo autenticar ni verificar titularidad. Nunca documentar contraseñas, tokens ni valores de `.env` en `Aprendizaje/`.
+
 ## Aprendizajes prácticos
 
 - La recuperación no debe convertirse en un atajo que permita cambiar la contraseña sin verificar el control de la cuenta.
