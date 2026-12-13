@@ -27,6 +27,7 @@ from services.api.routes.users import router as users_router
 from services.api.routes.profiles import router as profiles_router
 from services.api.routes.records import router as records_router
 from services.api.routes.inventory import router as inventory_router
+from services.api.routes.telemetry import router as telemetry_router
 from services.api.routes.incidents import incident_auth_dependency, router as incident_manager_router
 from services.api.routes.incidents import IncidentAnalysisResponse
 from services.api.auth import get_current_user
@@ -103,6 +104,7 @@ app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(records_router)
 app.include_router(inventory_router)
+app.include_router(telemetry_router)
 
 
 @app.exception_handler(Exception)
