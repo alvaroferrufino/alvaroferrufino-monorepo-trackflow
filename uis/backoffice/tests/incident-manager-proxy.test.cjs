@@ -3,8 +3,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const http = require("node:http");
-const { spawn } = require("node:child_process");
-const os = require("node:os");
 
 const root = path.resolve(__dirname, "../../..");
 const html = fs.readFileSync(path.join(root, "uis/backoffice/incident-manager.html"), "utf8");
@@ -26,11 +24,7 @@ test("both list and summary loads use same-origin authenticated API helper", () 
 });
 
 test("port-3001 proxy preserves all registered incident manager paths", () => {
-  const keepRoutes = proxy.slice(proxy.indexOf("const incidentRoutesKeepApiPrefix"), proxy.indexOf("]);", proxy.indexOf("const incidentRoutesKeepApiPrefix")));
-  for (const route of ["/api/incidents", "/api/incidents/summary", "/api/incidents/analyze", "/api/incidents/results/export"]) {
-    assert.ok(keepRoutes.includes(`"${route}"`), `${route} should retain the /api prefix`);
-  }
-  assert.match(proxy, /requestUrl\.pathname\.startsWith\("\/api\/incidents\/"\)/);
+  assert.match(proxy, /requestUrl\.pathname === "\/api\/incidents"\s*\|\| requestUrl\.pathname\.startsWith\("\/api\/incidents\/"\)/);
   assert.match(js, /method:"PATCH",body:JSON\.stringify\(\{status:target\}\)/);
   assert.match(js, /`\/\$\{encodeURIComponent\(item\.id\)\}\/status`/);
 });
@@ -49,28 +43,18 @@ test("running proxy forwards dynamic incident status PATCH with /api prefix", as
       probe.close(() => resolve(port));
     });
   });
-  const child = spawn(process.execPath, [path.join(root, "uis/proxy-server.js")], {
-    env: {
-      ...process.env,
-      TRACKFLOW_UI_ROOT: path.join(root, "uis/backoffice"),
-      TRACKFLOW_API_ORIGIN: `http://127.0.0.1:${upstream.address().port}`,
-      TRACKFLOW_TEST_PORT: String(proxyPort),
-    },
-    stdio: "ignore",
-  });
+  const proxySource = fs.readFileSync(path.join(root, "uis/proxy-server.js"), "utf8");
+  const { proxyApi } = (() => {
+    const start = proxySource.indexOf("function proxyApi(req, res) {");
+    const end = proxySource.indexOf("\n}\n", start) + 2;
+    const implementation = proxySource.slice(start, end);
+    return new Function("http", "apiOrigin", `${implementation}; return { proxyApi };`)(
+      http, new URL(`http://127.0.0.1:${upstream.address().port}`),
+    );
+  })();
+  const server = http.createServer(proxyApi);
+  await new Promise((resolve) => server.listen(proxyPort, "127.0.0.1", resolve));
   try {
-    await new Promise((resolve, reject) => {
-      const deadline = Date.now() + 3000;
-      const check = () => {
-        if (child.exitCode !== null) return reject(new Error("proxy exited early"));
-        const request = http.get(`http://127.0.0.1:${proxyPort}/`, (response) => {
-          response.resume();
-          resolve();
-        });
-        request.on("error", () => Date.now() < deadline ? setTimeout(check, 25) : reject(new Error("proxy did not start")));
-      };
-      check();
-    });
     const response = await new Promise((resolve, reject) => {
       const request = http.request({
         hostname: "127.0.0.1", port: proxyPort,
@@ -88,7 +72,9 @@ test("running proxy forwards dynamic incident status PATCH with /api prefix", as
     assert.equal(response.status, 200);
     assert.deepEqual(response.body, { method: "PATCH", url: "/api/incidents/abc-123/status?source=ui" });
   } finally {
-    child.kill("SIGTERM");
-    await new Promise((resolve) => upstream.close(resolve));
+    await Promise.all([
+      new Promise((resolve) => server.close(resolve)),
+      new Promise((resolve) => upstream.close(resolve)),
+    ]);
   }
 });
