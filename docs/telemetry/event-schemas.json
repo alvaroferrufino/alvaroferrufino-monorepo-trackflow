@@ -148,9 +148,9 @@
       "minLength": 1
     },
     "nullableClientId": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
       ]
     },
     "productId": {
@@ -158,9 +158,9 @@
       "minLength": 1
     },
     "nullableProductId": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
       ]
     },
     "category": {
@@ -2035,8 +2035,8 @@
             "country": {
               "type": "string",
               "enum": [
-                "US",
-                "ES"
+                "USA",
+                "Spain"
               ]
             },
             "category": {

@@ -8,6 +8,8 @@ TrackFlow operates client-owned inventory across `los_angeles` (United States) a
 
 The first release must provide trustworthy inventory volume, throughput, threshold, control-rejection, and discrepancy signals. The same stable dimensions support future consumers: Ana's warehouse operations dashboard (facility capacity and workflow), Thomas's global US-versus-Spain executive dashboard (country-level volume and SLA comparisons), and Miguel's stockout alerts. Country is derived deterministically from warehouse (`los_angeles` → US; `zaragoza` → Spain); do not accept an independently supplied country that can conflict.
 
+Country conventions in the repository are not globally standardized: supplier records and the `services/api/models.py` `Country` enum use `USA` and `Spain`, while recruitment and phone-related fields use ISO-style `US`/`ES`. For supplier telemetry, follow the supplier-domain values exactly: `country` is `USA` or `Spain`. Warehouse-derived inventory geography is a separate dimension and must not be substituted into supplier records.
+
 ### Exact catalogue counts
 
 The catalogue contains **21 events: 5 `mandatory` and 16 `identified_opportunity`**. Counts by category:
@@ -77,6 +79,8 @@ Every event below has a classification, category, producer/layer, and a Golden R
 | `incident_analysis_completed` | identified_opportunity | backend        | We capture `incident_analysis_completed` because we need to know incident-analysis workload and valid/invalid proportions, which enables us to make analyst workflow and data-quality improvement decisions. |
 | `user_profile_updated`        | identified_opportunity | backend        | We capture `user_profile_updated` because we need to know profile maintenance activity by field category, which enables us to make account self-service and support decisions.                               |
 
+For `supplier_record_created`, `country` is the supplier-domain enum `USA` or `Spain`, matching `services/api/models.py` and supplier data/API values. This intentionally differs from ISO-style `US`/`ES` values used in some phone, recruitment, or incident data. Inventory geography remains derived from warehouse (`los_angeles` → US; `zaragoza` → Spain) and is not a supplier-country code.
+
 ## Phase 2 — Standard Event Envelope, Schemas & PII Governance
 
 ### Event Envelope
@@ -94,9 +98,11 @@ All emitted events use this envelope. The envelope is distinct from `properties`
 | `requestId`     | string or null        | optional    | Server-generated/correlated request identifier; never use a raw bearer token.                                                                       |
 | `properties`    | object                | required    | Event-specific allowlisted attributes only.                                                                                                         |
 
+The envelope's `requestId` is the canonical correlation identifier shared across event types. `backoffice_action_failed.properties.request_id` is a separately allowlisted, optional UI/API response correlation value retained for this event's property contract; it does not replace envelope `requestId`. When both are present, they may carry the same opaque correlation value. Neither may contain a token or raw URL.
+
 ### Shared schema and governance rules
 
-Types below use `string`, `integer`, `number`, `boolean`, `enum`, or `array<string>`. Unless stated otherwise, fields are optional. All inventory events include the five mandatory dimensions `warehouse`, `client_id`, `product_id`, `product_category`, and `quantity`; when the event does not concern one product or measurable units (e.g. list access), use `null` for the inapplicable product/quantity dimensions rather than inventing values. `warehouse` is exactly `los_angeles` or `zaragoza`; `product_category` is exactly `fashion`, `electronics`, or `cosmetics`. `quantity` is a non-negative integer for stock quantities; discrepancies may use signed `quantity_delta` in addition to the required `quantity` (absolute counted quantity). IDs are opaque internal IDs, not names or free text.
+Types below use `string`, `integer`, `number`, `boolean`, `enum`, or `array<string>`. Unless stated otherwise, fields are optional. All inventory events include the five mandatory dimensions `warehouse`, `client_id`, `product_id`, `product_category`, and `quantity`; when the event does not concern one product or measurable units (e.g. list access), use `null` for the inapplicable product/quantity dimensions rather than inventing values. `inbound_order_validation_failed` and `outbound_order_validation_failed` allow nullable inventory dimensions because validation may fail before an SKU, client, warehouse, category, or quantity can be resolved; emit known valid dimensions and use `null` only for unresolved or inapplicable values, never an empty string. `warehouse` is exactly `los_angeles` or `zaragoza`; `product_category` is exactly `fashion`, `electronics`, or `cosmetics`. `quantity` is a non-negative integer for stock quantities; discrepancies may use signed `quantity_delta` in addition to the required `quantity` (absolute counted quantity). IDs are opaque internal IDs, not names or free text; non-null identifiers must be non-empty.
 
 The tables are the complete per-event **allowlists**: emit only listed keys, plus the standard envelope. Unknown keys must be dropped before serialization. Do not emit raw request bodies, headers, URLs with query strings, exception messages, stack traces, form contents, passwords, access/refresh tokens, email, phone, address, recipient, carrier, shipment tracking number, or uploaded file contents. Apply exclusion/redaction at the producer before enqueueing; transport-side filtering is not sufficient. User identifiers and session identifiers must be pseudonymous; access-controlled telemetry storage and retention are required. Restrict event-level data to operational roles; executive reporting should use aggregated warehouse/country/client/category metrics. A client identifier is a business dimension, not a person's identity; still keep it access controlled.
 
