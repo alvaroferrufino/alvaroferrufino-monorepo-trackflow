@@ -17,6 +17,7 @@ function proxyApi(req, res) {
   ]);
   const requestUrl = new URL(req.url, "http://localhost");
   const apiPath = incidentRoutesKeepApiPrefix.has(requestUrl.pathname)
+    || requestUrl.pathname.startsWith("/api/incidents/")
     ? req.url
     : req.url.replace(/^\/api(?=\/|\?|$)/, "");
   const upstream = new URL(apiPath || "/", `${apiOrigin.origin}/`);

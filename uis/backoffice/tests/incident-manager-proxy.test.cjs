@@ -27,4 +27,7 @@ test("port-3001 proxy preserves all registered incident manager paths", () => {
   for (const route of ["/api/incidents", "/api/incidents/summary", "/api/incidents/analyze", "/api/incidents/results/export"]) {
     assert.ok(keepRoutes.includes(`"${route}"`), `${route} should retain the /api prefix`);
   }
+  assert.match(proxy, /requestUrl\.pathname\.startsWith\("\/api\/incidents\/"\)/);
+  assert.match(js, /method:"PATCH",body:JSON\.stringify\(\{status:target\}\)/);
+  assert.match(js, /`\/\$\{encodeURIComponent\(item\.id\)\}\/status`/);
 });
