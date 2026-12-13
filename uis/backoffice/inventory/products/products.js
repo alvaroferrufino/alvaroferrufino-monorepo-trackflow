@@ -13,11 +13,25 @@
   }
   function cell(text) { const td = document.createElement("td"); td.textContent = text ?? "—"; return td; }
   function render(products) {
-    window.TrackFlowTelemetry?.track("inventory_list_viewed", {
-      warehouse: null, client_id: null, product_id: null, product_category: null,
-      quantity: null, filter_count: 0,
-      result_count_bucket: products.length === 0 ? "0" : products.length <= 10 ? "1_10" : products.length <= 50 ? "11_50" : "51_plus",
-    });
+    const warehouses = new Set(products.map((product) => product.warehouse));
+    const clients = new Set(products.map((product) => product.client_id));
+    const categories = new Set(products.map((product) => product.category));
+    const quantities = products.map((product) => product.current_stock);
+    const hasSingleDimension = (values) => values.size === 1 && !values.has(null) && !values.has(undefined);
+    // The schema models a single inventory slice, not an aggregate across mixed dimensions.
+    if (products.length && hasSingleDimension(warehouses) && hasSingleDimension(clients) &&
+      hasSingleDimension(categories) && quantities.every(Number.isInteger)) {
+      const totalQuantity = quantities.reduce((total, quantity) => total + quantity, 0);
+      window.TrackFlowTelemetry?.track("inventory_list_viewed", {
+        warehouse: warehouses.values().next().value === "LA" ? "los_angeles" : "zaragoza",
+        client_id: clients.values().next().value,
+        product_id: null,
+        product_category: categories.values().next().value,
+        quantity: totalQuantity,
+        filter_count: 0,
+        result_count_bucket: products.length <= 10 ? "1_10" : products.length <= 50 ? "11_50" : "51_plus",
+      });
+    }
     rows.replaceChildren();
     if (!products.length) { status.textContent = "Aún no hay productos registrados."; return; }
     status.textContent = `${products.length} SKU${products.length === 1 ? "" : "s"} cargado${products.length === 1 ? "" : "s"}.`;

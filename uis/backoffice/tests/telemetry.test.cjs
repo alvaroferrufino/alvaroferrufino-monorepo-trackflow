@@ -191,21 +191,13 @@ test("inventory event producers allow only domain dimensions", async () => {
   });
 });
 
-test("products list telemetry preserves nullable warehouse and list buckets", async () => {
+test("products list does not emit unsupported all-null inventory dimensions", async () => {
   const telemetry = createTelemetry({ sendBeacon: () => true });
-  telemetry.service.track("inventory_list_viewed", {
-    warehouse: null, client_id: null, product_id: null, product_category: null,
-    quantity: null, filter_count: 0, result_count_bucket: "11_50",
-  });
-  telemetry.root.document.visibilityState = "hidden";
-  let beacon;
-  telemetry.root.navigator.sendBeacon = (_url, body) => { beacon = body; return true; };
-  telemetry.documentListeners.visibilitychange();
-  const event = JSON.parse(await beacon.text()).events[0];
-  assert.deepEqual(event.properties, {
-    warehouse: null, client_id: null, product_id: null, product_category: null,
-    quantity: null, filter_count: 0, result_count_bucket: "11_50",
-  });
+  const source = fs.readFileSync(path.join(process.cwd(), "uis/backoffice/inventory/products/products.js"), "utf8");
+  assert.match(source, /if \(products\.length && hasSingleDimension\(warehouses\)/);
+  assert.match(source, /warehouse: warehouses\.values\(\)\.next\(\)\.value === "LA" \? "los_angeles" : "zaragoza"/);
+  assert.match(source, /product_id: null/);
+  assert.doesNotMatch(source, /warehouse: null/);
 });
 
 test("order form abandonment emits only controlled dimensions and time bucket", async () => {

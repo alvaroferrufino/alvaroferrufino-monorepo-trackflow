@@ -1,5 +1,8 @@
 """Login and authenticated identity routes."""
 
+from threading import Lock
+from time import monotonic
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from passlib.hash import bcrypt
 
@@ -22,19 +25,33 @@ from ..password_reset_service import (
 from .telemetry import publish_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+_LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS = 60
+_last_login_failure_telemetry_at = 0.0
+_login_failure_telemetry_lock = Lock()
 
 
-@router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest):
-    user = get_user_by_email(payload.email)
-    if user is None or not user.get("is_active", False) or not bcrypt.verify(payload.password, user["hashed_password"]):
+def _publish_login_failure_telemetry() -> None:
+    """Emit at most one coarse failure event per process-wide attempt window."""
+    global _last_login_failure_telemetry_at
+    with _login_failure_telemetry_lock:
+        now = monotonic()
+        if now - _last_login_failure_telemetry_at < _LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS:
+            return
         try:
             publish_event("login_failed", {
                 "auth_method": "password", "reason_code": "invalid_credentials",
                 "outcome": "failure",
             })
         except Exception:
-            pass
+            return
+        _last_login_failure_telemetry_at = now
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(payload: LoginRequest):
+    user = get_user_by_email(payload.email)
+    if user is None or not user.get("is_active", False) or not bcrypt.verify(payload.password, user["hashed_password"]):
+        _publish_login_failure_telemetry()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Incorrect email or password",
                             headers={"WWW-Authenticate": "Bearer"})

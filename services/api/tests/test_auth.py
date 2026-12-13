@@ -99,6 +99,29 @@ def test_login_emits_coarse_auth_events_without_identity(monkeypatch, client):
     assert emitted[1][2] == str(user["id"])
 
 
+def test_login_failed_telemetry_is_rate_limited_without_changing_auth(monkeypatch, client):
+    from services.api.routes import auth as auth_routes
+
+    emitted = []
+    now = [100.0]
+    monkeypatch.setattr(auth_routes, "monotonic", lambda: now[0])
+    monkeypatch.setattr(auth_routes, "_last_login_failure_telemetry_at", 0.0)
+    monkeypatch.setattr(auth_routes, "publish_event",
+                        lambda *args, **kwargs: emitted.append(args))
+    failures = [client.post("/auth/login", json={
+        "email": f"unknown-{index}@example.com", "password": "wrong",
+    }) for index in range(3)]
+    assert [response.status_code for response in failures] == [401, 401, 401]
+    assert len(emitted) == 1
+
+    now[0] += auth_routes._LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS
+    response = client.post("/auth/login", json={
+        "email": "another@example.com", "password": "wrong",
+    })
+    assert response.status_code == 401
+    assert len(emitted) == 2
+
+
 def test_authentication_failures_and_expired_token(client):
     register(client)
     assert client.get("/auth/me").status_code == 401

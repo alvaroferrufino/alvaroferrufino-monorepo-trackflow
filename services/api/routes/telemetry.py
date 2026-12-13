@@ -329,9 +329,9 @@ def receive_telemetry_events(batch: TelemetryEventBatch) -> dict[str, int]:
     try:
         for event in batch.events:
             received += int(_store_event(event))
-    except Exception as error:
-        logger.exception("Failed to persist telemetry batch")
+    except Exception:
+        logger.warning("Failed to persist telemetry batch")
         raise HTTPException(
-            status_code=503, detail="Telemetry persistence failed") from error
+            status_code=503, detail="Telemetry persistence failed")
     _deliver_pending()
     return {"received": received}

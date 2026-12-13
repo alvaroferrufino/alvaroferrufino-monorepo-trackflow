@@ -19,7 +19,7 @@ def _publish(event_type: str, properties: dict, user_uuid: str) -> None:
         # Telemetry must not roll back or misreport a committed inventory action.
         import logging
 
-        logging.getLogger(__name__).exception(
+        logging.getLogger(__name__).warning(
             "Inventory telemetry publication failed")
 
 

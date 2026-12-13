@@ -212,8 +212,7 @@ app.include_router(telemetry_router)
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
-    logger.error("Unhandled API exception", exc_info=(
-        _exc.__class__, _exc, _exc.__traceback__))
+    logger.error("Unhandled API exception")
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 app.add_middleware(
     CORSMiddleware,
