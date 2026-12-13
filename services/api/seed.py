@@ -41,6 +41,17 @@ SUPPLIERS_SEED = [
 def seed() -> int:
     table = suppliers_table()
     existing = {(item["name"], item["country"]) for item in table.all()}
+    # Enrich seeded legacy entries without overwriting operational user data.
+    for item in table.all():
+        seeded = next((entry for entry in SUPPLIERS_SEED if (
+            entry["name"], entry["country"]) == (item.get("name"), item.get("country"))), None)
+        if seeded:
+            changes = {key: value for key, value in seeded.items() if item.get(
+                key) in (None, "") and value not in (None, "")}
+            if changes:
+                changes.update(address="Pendiente de completar",
+                               phone="Pendiente de completar")
+                table.update(changes, doc_ids=[item.doc_id])
     added = 0
     for supplier in SUPPLIERS_SEED:
         key = supplier["name"], supplier["country"]

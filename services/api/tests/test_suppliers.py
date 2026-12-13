@@ -46,6 +46,7 @@ def payload(**changes):
     data = {
         "name": "Test Carrier", "country": "USA", "categories": ["carrier_last_mile"],
         "rate_per_shipment": 5.5, "currency": "USD", "status": "active",
+        "contact_email": "carrier@example.com", "address": "100 Main Street", "phone": "+1 555 0100",
     }
     return {**data, **changes}
 
@@ -63,12 +64,35 @@ def test_create_filter_update_and_delete(client):
     assert changed.json()["rate_per_shipment"] == 8.25
     assert client.patch(f"/suppliers/{supplier['id']}/status", json={
                         "status": "suspended"}).json()["status"] == "suspended"
+    edited = client.put(f"/suppliers/{supplier['id']}", json=payload(
+        name="Updated Carrier", address="200 Main Street"))
+    assert edited.status_code == 200
+    assert edited.json()["name"] == "Updated Carrier"
+    assert edited.json()["address"] == "200 Main Street"
     assert client.delete(f"/suppliers/{supplier['id']}").status_code == 204
     assert client.get(f"/suppliers/{supplier['id']}").status_code == 404
 
 
+def test_supplier_creation_emits_minimized_event(client, monkeypatch):
+    from services.api.routes import suppliers as supplier_routes
+    captured = []
+    monkeypatch.setattr(supplier_routes, "publish_event",
+                        lambda event_type, properties: captured.append((event_type, properties)))
+    created = client.post(
+        "/suppliers", json=payload(contact_email="private@example.com"))
+    assert created.status_code == 201
+    event_type, properties = captured[0]
+    assert event_type == "supplier_record_created"
+    assert properties == {
+        "supplier_id": str(created.json()["id"]),
+        "country": "USA",
+        "category": "carrier_last_mile",
+        "status": "active",
+    }
+
+
 @pytest.mark.parametrize("changes", [
-    {"currency": "EUR"}, {"rate_per_shipment": 0}, {"categories": []},
+    {"currency": "EU"}, {"rate_per_shipment": 0}, {"categories": []},
     {"categories": ["invalid_category"]}, {
         "updated_at": "2020-01-01T00:00:00Z"},
 ])
@@ -84,6 +108,22 @@ def test_supplier_filter_no_match_and_missing_updates(client):
     assert client.patch("/suppliers/999/rate", json={
         "rate_per_shipment": 4.0
     }).status_code == 404
+
+
+def test_list_legacy_empty_email_is_returned_without_server_error(client):
+    from services.api.database import suppliers_table
+
+    legacy_id = suppliers_table().insert({
+        **payload(contact_email=""),
+        "updated_at": "2025-01-01T00:00:00+00:00",
+    })
+
+    response = client.get("/suppliers")
+
+    assert response.status_code == 200
+    legacy = next(item for item in response.json() if item["id"] == legacy_id)
+    assert legacy["contact_email"] == "pendiente@example.invalid"
+    assert suppliers_table().get(doc_id=legacy_id)["contact_email"] == ""
     assert client.patch("/suppliers/999/status", json={
         "status": "suspended"
     }).status_code == 404
@@ -94,4 +134,13 @@ def test_supplier_writes_require_auth(client):
 
     with TestClient(app) as anonymous_client:
         response = anonymous_client.post("/suppliers", json=payload())
+    assert response.status_code == 401
+
+
+def test_supplier_update_requires_auth(client):
+    from services.api.main import app
+    supplier = client.post("/suppliers", json=payload()).json()
+    with TestClient(app) as anonymous_client:
+        response = anonymous_client.put(
+            f"/suppliers/{supplier['id']}", json=payload(name="Anonymous"))
     assert response.status_code == 401

@@ -71,6 +71,57 @@ def test_registration_login_me_profile_crud(client):
     assert client.get("/profiles/me", headers=headers).status_code == 401
 
 
+def test_login_emits_coarse_auth_events_without_identity(monkeypatch, client):
+    from services.api.routes import auth as auth_routes
+
+    emitted = []
+    monkeypatch.setattr(auth_routes, "publish_event",
+                        lambda event_type, properties, user_id=None:
+                        emitted.append((event_type, properties, user_id)))
+    user = register(client)
+    assert client.post("/auth/login", json={
+        "email": "user@example.com", "password": "wrong-password",
+    }).status_code == 401
+    assert client.post("/auth/login", json={
+        "email": "user@example.com", "password": "secret-pass-123",
+    }).status_code == 200
+
+    assert [event[0] for event in emitted] == [
+        "login_failed", "login_succeeded"]
+    assert emitted[0][1] == {
+        "auth_method": "password", "reason_code": "invalid_credentials",
+        "outcome": "failure",
+    }
+    assert emitted[1][1] == {
+        "auth_method": "password", "outcome": "success", "actor_role": "user",
+    }
+    assert emitted[0][2] is None
+    assert emitted[1][2] == str(user["id"])
+
+
+def test_login_failed_telemetry_is_rate_limited_without_changing_auth(monkeypatch, client):
+    from services.api.routes import auth as auth_routes
+
+    emitted = []
+    now = [100.0]
+    monkeypatch.setattr(auth_routes, "monotonic", lambda: now[0])
+    monkeypatch.setattr(auth_routes, "_last_login_failure_telemetry_at", 0.0)
+    monkeypatch.setattr(auth_routes, "publish_event",
+                        lambda *args, **kwargs: emitted.append(args))
+    failures = [client.post("/auth/login", json={
+        "email": f"unknown-{index}@example.com", "password": "wrong",
+    }) for index in range(3)]
+    assert [response.status_code for response in failures] == [401, 401, 401]
+    assert len(emitted) == 1
+
+    now[0] += auth_routes._LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS
+    response = client.post("/auth/login", json={
+        "email": "another@example.com", "password": "wrong",
+    })
+    assert response.status_code == 401
+    assert len(emitted) == 2
+
+
 def test_authentication_failures_and_expired_token(client):
     register(client)
     assert client.get("/auth/me").status_code == 401
@@ -177,7 +228,7 @@ def test_invalid_role_rejected(client):
 
 @pytest.mark.parametrize("method,path,payload", [
     ("post", "/suppliers", {"name": "Carrier", "country": "USA", "categories": [
-     "carrier_last_mile"], "rate_per_shipment": 5, "currency": "USD", "status": "active"}),
+     "carrier_last_mile"], "rate_per_shipment": 5, "currency": "USD", "status": "active", "contact_email": "c@example.com", "address": "100 Main St", "phone": "+1 555 0100"}),
     ("patch", "/suppliers/1/rate", {"rate_per_shipment": 6}),
     ("patch", "/suppliers/1/status", {"status": "suspended"}),
     ("delete", "/suppliers/1", None),

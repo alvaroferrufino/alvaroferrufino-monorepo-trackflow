@@ -11,6 +11,12 @@
     }
     return null;
   }
+  function authHeaders(extra = {}) {
+    const headers = { ...extra };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }
   function clearToken() {
     root.localStorage?.removeItem(TOKEN_KEY);
     for (const [storeName, key] of LEGACY_KEYS) root[storeName]?.removeItem(key);
@@ -33,6 +39,7 @@
   function guard() {
     const token = getToken();
     if (!isValidToken(token)) {
+      if (token) root.TrackFlowTelemetry?.track("session_expired", { reason: "token_expired" });
       clearToken();
       root.location.replace(loginUrl());
       return false;
@@ -47,7 +54,7 @@
       return url.pathname + url.search + url.hash;
     } catch { return "./"; }
   }
-  const auth = { TOKEN_KEY, getToken, clearToken, isValidToken, guard, loginUrl, safeNext };
+  const auth = { TOKEN_KEY, getToken, authHeaders, clearToken, isValidToken, guard, loginUrl, safeNext };
   if (typeof module !== "undefined" && module.exports) module.exports = auth;
   root.TrackFlowAuth = auth;
 })(typeof window !== "undefined" ? window : globalThis);

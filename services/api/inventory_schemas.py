@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -16,8 +17,10 @@ class SKUCreate(BaseModel):
     name: str = Field(min_length=1)
     sku: str = Field(min_length=1)
     client_name: str = Field(min_length=1)
+    client_id: UUID
     category: Category
     warehouse: Warehouse
+    minimum_stock: int = Field(default=0, ge=0)
 
 
 class SKUResponse(SKUCreate):
@@ -62,6 +65,29 @@ class StockExitCreate(BaseModel):
         if self.exit_type == "loss" and self.tracking_number is not None:
             raise ValueError("tracking_number must be null for loss")
         return self
+
+
+class InventoryAuditCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku_id: int
+    warehouse: Warehouse
+    counted_quantity: int = Field(ge=0)
+    audit_id: str = Field(min_length=1)
+
+
+class ClientCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: UUID
+    name: str = Field(min_length=1, max_length=160)
+
+
+class ClientResponse(BaseModel):
+    client_id: UUID
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StockExitResponse(BaseModel):

@@ -1,5 +1,8 @@
 """Login and authenticated identity routes."""
 
+from threading import Lock
+from time import monotonic
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from passlib.hash import bcrypt
 
@@ -19,17 +22,46 @@ from ..password_reset_service import (
     request_password_reset,
     reset_password,
 )
+from .telemetry import publish_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+_LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS = 60
+_last_login_failure_telemetry_at = 0.0
+_login_failure_telemetry_lock = Lock()
+
+
+def _publish_login_failure_telemetry() -> None:
+    """Emit at most one coarse failure event per process-wide attempt window."""
+    global _last_login_failure_telemetry_at
+    with _login_failure_telemetry_lock:
+        now = monotonic()
+        if now - _last_login_failure_telemetry_at < _LOGIN_FAILURE_TELEMETRY_WINDOW_SECONDS:
+            return
+        try:
+            publish_event("login_failed", {
+                "auth_method": "password", "reason_code": "invalid_credentials",
+                "outcome": "failure",
+            })
+        except Exception:
+            return
+        _last_login_failure_telemetry_at = now
 
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest):
     user = get_user_by_email(payload.email)
     if user is None or not user.get("is_active", False) or not bcrypt.verify(payload.password, user["hashed_password"]):
+        _publish_login_failure_telemetry()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Incorrect email or password",
                             headers={"WWW-Authenticate": "Bearer"})
+    try:
+        publish_event("login_succeeded", {
+            "auth_method": "password", "outcome": "success",
+            "actor_role": user.get("role") if user.get("role") in {"admin", "manager", "user"} else None,
+        }, str(user.doc_id))
+    except Exception:
+        pass
     return {"access_token": create_access_token(user.doc_id), "token_type": "bearer"}
 
 

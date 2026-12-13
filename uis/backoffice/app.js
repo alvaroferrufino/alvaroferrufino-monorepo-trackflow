@@ -30,6 +30,10 @@ const downloadButton = element("download-button");
 let analysisId = null;
 let busy = false;
 
+function authHeaders() {
+  return window.TrackFlowAuth?.authHeaders() || {};
+}
+
 function showError(message) {
   element("error-text").textContent = message;
   element("error-banner").hidden = false;
@@ -148,6 +152,8 @@ async function analyze(file) {
     const response = await fetch(`${API_URL}/analyze`, {
       method: "POST",
       body: formData,
+      headers: authHeaders(),
+      credentials: "same-origin",
     });
     if (!response.ok) throw new Error(await responseError(response));
     const result = await response.json();
@@ -173,7 +179,8 @@ async function download() {
   setBusy(true);
   try {
     const response = await fetch(`${API_URL}/results/export`, {
-      headers: { "X-Analysis-ID": analysisId },
+      headers: { ...authHeaders(), "X-Analysis-ID": analysisId },
+      credentials: "same-origin",
     });
     if (!response.ok) throw new Error(await responseError(response));
     const url = URL.createObjectURL(await response.blob());

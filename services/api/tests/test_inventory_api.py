@@ -105,12 +105,21 @@ def test_briefing_seed_is_idempotent_and_visible_by_warehouse(client):
 def sku_payload(**changes):
     return {
         "name": "Classic sneaker", "sku": "CLT-SNK-W-42",
-        "client_name": "PureStep", "category": "fashion", "warehouse": "LA",
+        "client_name": "PureStep", "client_id": "123e4567-e89b-42d3-a456-426614174001",
+        "category": "fashion", "warehouse": "LA",
         **changes,
     }
 
 
-def test_inventory_crud_and_warehouse_scoped_stock(client):
+def test_inventory_crud_and_warehouse_scoped_stock(client, monkeypatch):
+    from services.api.routes import telemetry
+    from services.api.routes import inventory as inventory_routes
+
+    produced = []
+    monkeypatch.setattr(telemetry, "publish_event", lambda event_type, properties, user_id=None: produced.append(
+        (event_type, properties, user_id)))
+    monkeypatch.setattr(inventory_routes, "publish_event", lambda event_type, properties, user_id=None: produced.append(
+        (event_type, properties, user_id)))
     created = client.post("/inventory/products", json=sku_payload())
     assert created.status_code == 201
     sku_id = created.json()["id"]
@@ -144,7 +153,65 @@ def test_inventory_crud_and_warehouse_scoped_stock(client):
     assert stock == {"LA": 15, "ZGZ": 15}
     assert client.get(
         f"/inventory/products/{sku_id}").json()["current_stock"] == 15
+    lookup = next(
+        item for item in produced if item[0] == "product_sku_lookup_performed")
+    assert lookup[1]["warehouse"] == "los_angeles"
+    assert lookup[1]["outcome"] == "found"
+    assert lookup[1]["product_id"] == str(sku_id)
+    assert "name" not in lookup[1] and "sku" not in lookup[1]
     assert len(client.get("/inventory/orders").json()) == 4
+    inbound_event = next(
+        item for item in produced if item[0] == "inbound_order_created")
+    outbound_event = next(
+        item for item in produced if item[0] == "outbound_order_created")
+    assert inbound_event[1]["warehouse"] == "los_angeles"
+    assert inbound_event[1]["client_id"] == "123e4567-e89b-42d3-a456-426614174001"
+    assert outbound_event[1]["warehouse"] == "los_angeles"
+    assert "tracking_number" not in outbound_event[1]
+    assert "carrier" not in outbound_event[1] and "recipient" not in outbound_event[1]
+
+
+def test_inventory_threshold_audit_and_direct_edit_emit_real_events(client, monkeypatch):
+    from services.api.routes import telemetry
+
+    produced = []
+    monkeypatch.setattr(telemetry, "publish_event", lambda event_type, properties, user_id=None:
+                        produced.append((event_type, properties)))
+    created = client.post("/inventory/products",
+                          json=sku_payload(minimum_stock=3))
+    sku_id = created.json()["id"]
+    assert client.post("/inventory/orders/inbound", json={
+        "sku_id": sku_id, "quantity": 5, "reference": "GR-1", "warehouse": "LA",
+    }).status_code == 201
+    assert not any(
+        event == "stock_threshold_triggered" for event, _ in produced)
+    assert client.post("/inventory/orders/outbound", json={
+        "sku_id": sku_id, "quantity": 3, "exit_type": "loss", "warehouse": "LA",
+    }).status_code == 201
+    assert client.post("/inventory/stock/direct-edit", params={
+        "sku_id": sku_id, "warehouse": "LA", "quantity": 9,
+    }).status_code == 409
+    audit = client.post("/inventory/audits", json={
+        "sku_id": sku_id, "warehouse": "LA", "counted_quantity": 1,
+        "audit_id": "cycle-count-001",
+    })
+    assert audit.status_code == 201
+    assert {event for event, _properties in produced} >= {
+        "stock_threshold_triggered", "direct_stock_edit_rejected",
+        "inventory_discrepancy_detected",
+    }
+    threshold = next(props for event, props in produced if event ==
+                     "stock_threshold_triggered")
+    assert threshold["warehouse"] == "los_angeles" and threshold["threshold"] == 3
+    count_before_matching_audit = sum(
+        event == "inventory_discrepancy_detected" for event, _ in produced)
+    matching_audit = client.post("/inventory/audits", json={
+        "sku_id": sku_id, "warehouse": "LA", "counted_quantity": 2,
+        "audit_id": "cycle-count-002",
+    })
+    assert matching_audit.status_code == 201
+    assert sum(event == "inventory_discrepancy_detected" for event,
+               _ in produced) == count_before_matching_audit
 
 
 def test_inventory_reads_are_public_and_sku_reads_return_404(client):
@@ -165,6 +232,8 @@ def test_inventory_validates_warehouse_category_and_positive_quantity(client):
     invalid_category = client.post(
         "/inventory/products", json=sku_payload(category="toys"))
     assert invalid_category.status_code == 422
+    assert client.post("/inventory/products", json=sku_payload(
+        minimum_stock=-1)).status_code == 422
 
     sku_id = client.post("/inventory/products",
                          json=sku_payload()).json()["id"]
@@ -178,6 +247,50 @@ def test_inventory_validates_warehouse_category_and_positive_quantity(client):
     assert mismatched_warehouse.status_code == 404
     assert client.get(
         f"/inventory/products/{sku_id}").json()["current_stock"] == 0
+
+
+def test_order_validation_events_and_not_found_lookup_use_only_known_context(client, monkeypatch):
+    from services.api.routes import inventory as routes
+    produced = []
+    monkeypatch.setattr(routes, "publish_event", lambda event, props, user_id=None:
+                        produced.append((event, props)))
+    sku_id = client.post("/inventory/products",
+                         json=sku_payload()).json()["id"]
+    assert client.get(
+        "/inventory/products/999999?warehouse=ZGZ").status_code == 404
+    assert client.post("/inventory/orders/inbound", json={
+        "sku_id": 999999, "quantity": 2, "reference": "PO", "warehouse": "LA",
+    }).status_code == 404
+    assert client.post("/inventory/orders/outbound", json={
+        "sku_id": sku_id, "quantity": 2, "exit_type": "loss", "warehouse": "LA",
+    }).status_code == 400
+    assert client.post("/inventory/orders/inbound", json={
+        "sku_id": sku_id, "quantity": 0, "reference": "not-telemetry", "warehouse": "LA",
+    }).status_code == 422
+    events = dict((event, props) for event, props in produced)
+    assert events["product_sku_lookup_performed"]["outcome"] == "not_found"
+    assert events["product_sku_lookup_performed"]["warehouse"] == "zaragoza"
+    assert events["inbound_order_validation_failed"]["reason_code"] == "sku_not_found"
+    assert events["outbound_order_validation_failed"]["reason_code"] == "insufficient_stock"
+    assert all("reference" not in props and "tracking_number" not in props
+               for _event, props in produced)
+
+
+def test_telemetry_maps_only_allowed_warehouse_names(client, monkeypatch):
+    from services.api.routes import telemetry
+
+    produced = []
+    monkeypatch.setattr(telemetry, "publish_event", lambda event_type, properties, user_id=None:
+                        produced.append((event_type, properties)))
+    product = client.post("/inventory/products",
+                          json=sku_payload(warehouse="ZGZ")).json()
+    assert client.post("/inventory/orders/inbound", json={
+        "sku_id": product["id"], "quantity": 1,
+        "reference": "GR-Z", "warehouse": "ZGZ",
+    }).status_code == 201
+    event = next(props for event_type,
+                 props in produced if event_type == "inbound_order_created")
+    assert event["warehouse"] == "zaragoza"
 
 
 def test_exit_at_available_stock_and_loss_decrease_stock(client):

@@ -62,16 +62,10 @@ let submitting = false;
 const t = (key) => labels[language][key] || labels.en[key] || key;
 
 function authHeaders(json = false) {
-  const headers = json ? {"Content-Type":"application/json"} : {};
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
-function getToken() {
-  return localStorage.getItem("access_token") || sessionStorage.getItem("access_token") || localStorage.getItem("trackflow_access_token");
+  return window.TrackFlowAuth.authHeaders(json ? { "Content-Type": "application/json" } : {});
 }
 async function api(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {...options, headers:{...authHeaders(Boolean(options.body)), ...(options.headers || {})}});
+  const response = await fetch(`${API_URL}${path}`, {...options, credentials: "same-origin", headers:{...authHeaders(Boolean(options.body)), ...(options.headers || {})}});
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
     try { error.payload = await response.json(); } catch {

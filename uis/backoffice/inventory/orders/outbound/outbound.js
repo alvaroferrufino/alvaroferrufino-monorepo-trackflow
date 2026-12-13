@@ -19,6 +19,17 @@
   const fieldError = document.getElementById("quantity-error");
   const status = document.getElementById("outbound-status");
   const message = document.getElementById("submit-message");
+  const formStartedAt = Date.now();
+  let formStep = "form_opened";
+  let orderSubmitted = false;
+  let formInteracted = false;
+  window.addEventListener("pagehide", () => {
+    if (orderSubmitted || !formInteracted) return;
+    const warehouse = warehouseSelect.value === "LA" ? "los_angeles" : warehouseSelect.value === "ZGZ" ? "zaragoza" : null;
+    window.TrackFlowTelemetry?.trackOrderFormAbandonment({ orderType: "outbound", warehouse, step: formStep, startedAt: formStartedAt });
+  });
+  form.addEventListener("input", () => { formInteracted = true; formStep = "editing"; });
+  form.addEventListener("change", () => { formInteracted = true; formStep = "editing"; });
   const submitButton = document.getElementById("submit-button");
   let products = [];
 
@@ -151,6 +162,7 @@
       const payload = { sku_id: product.id, quantity: amount, exit_type: exitType.value,
         tracking_number: exitType.value === "dispatch" ? trackingNumber : null, warehouse: product.warehouse };
       await api.createOutboundOrder(payload);
+      orderSubmitted = true;
       setMessage(`Salida registrada: ${amount} unidades de ${product.sku} en ${product.warehouse}.`, "success");
       form.reset();
       documentName.textContent = "No hay archivo adjunto.";

@@ -25,3 +25,7 @@ Comprueba la selección de URL con `node --test uis/backoffice/tests/api-url.tes
 ### Sesión y API de inventario
 
 `login.html` autentica contra `POST /auth/login`. Las rutas de inventario deben incluir `lib/auth.js` y ejecutar `TrackFlowAuth.guard()` antes de renderizar contenido. El módulo `lib/inventory-api.js` centraliza las llamadas `/inventory`, adjunta el Bearer y normaliza errores. La URL se detecta para localhost/Codespaces o se configura en `window.TRACKFLOW_API_BASE_URL` / `localStorage` (`trackflow-api-base-url`). Para configuración local, copia `.env.example` como referencia; el HTML estático no carga variables `.env` automáticamente.
+
+### Cliente de telemetría (Fase 2)
+
+`lib/telemetry.js` expone `TrackFlowTelemetry.track(eventType, properties)`. La cola conserva el timestamp de captura y envía lotes de hasta 20 eventos o cada 10 segundos; al ocultar/cerrar la pestaña usa `sendBeacon`. Las peticiones HTTP fallidas se reintentan tres veces con backoff exponencial tras el intento inicial; al agotarse, el lote se descarta. Define `NEXT_PUBLIC_TELEMETRY_ENDPOINT` en el entorno que genera/inyecta la configuración global del frontend; `.env.example` documenta el valor local `http://localhost:8000/telemetry/events`. Como este backoffice es HTML estático y no carga `.env.local`, `lib/telemetry-config.js` solo aporta ese default local, que una configuración de entorno puede sobrescribir. Esta fase no instrumenta eventos de páginas, componentes, errores ni autenticación.

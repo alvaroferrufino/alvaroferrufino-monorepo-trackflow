@@ -1,18 +1,20 @@
 # TrackFlow Telemetry Plan
 
-**Status:** Design only. This document specifies future instrumentation; it does not authorize adding instrumentation in `services/` or `uis/` as part of this task.
+**Status:** Design contract; implementation is partial. Producers must follow the allowlists and privacy rules below.
+
+Implementation note: the current inventory API has no stable client identifier on `SKU` and no configured backend telemetry publisher. Therefore `inbound_order_created` and `outbound_order_created` are not yet emitted; do not substitute a shared placeholder client ID or a no-op hook. Threshold alerts, direct-edit rejection, and physical discrepancy events also remain pending until their corresponding domain workflows exist.
 
 ## Executive Summary & TrackFlow Context
 
 TrackFlow operates client-owned inventory across `los_angeles` (United States) and `zaragoza` (Spain), serving `fashion`, `electronics`, and `cosmetics` brands. `Product` represents a client-owned SKU; `InboundOrder` records receipts; `OutboundOrder` records picking and dispatch; `warehouse` identifies the facility and `client` identifies the B2B brand. A product belongs to exactly one client. Stock is never edited directly: all stock changes must be traceable to a user through inbound or outbound orders. Inventory telemetry must not include carrier or end-recipient data.
 
-The first release must provide trustworthy inventory volume, throughput, threshold, control-rejection, and discrepancy signals. The same stable dimensions support future consumers: Ana's warehouse operations dashboard (facility capacity and workflow), Thomas's global US-versus-Spain executive dashboard (country-level volume and SLA comparisons), and Miguel's stockout alerts. Country is derived deterministically from warehouse (`los_angeles` → US; `zaragoza` → Spain); do not accept an independently supplied country that can conflict.
+The intended first release must provide trustworthy inventory volume, throughput, threshold, control-rejection, and discrepancy signals. The same stable dimensions support future consumers: Ana's warehouse operations dashboard (facility capacity and workflow), Thomas's global US-versus-Spain executive dashboard (country-level volume and SLA comparisons), and Miguel's stockout alerts. Country is derived deterministically from warehouse (`los_angeles` → US; `zaragoza` → Spain); do not accept an independently supplied country that can conflict.
 
 Country conventions in the repository are not globally standardized: supplier records and the `services/api/models.py` `Country` enum use `USA` and `Spain`, while recruitment and phone-related fields use ISO-style `US`/`ES`. For supplier telemetry, follow the supplier-domain values exactly: `country` is `USA` or `Spain`. Warehouse-derived inventory geography is a separate dimension and must not be substituted into supplier records.
 
 ### Exact catalogue counts
 
-The catalogue contains **21 events: 5 `mandatory` and 16 `identified_opportunity`**. Counts by category:
+The base catalogue contains **21 events: 5 `mandatory` and 16 `identified_opportunity`**. The approved activity additions are `web_vital_measured` and `session_expired` (23 total). Counts by category:
 
 | Category                                                  | Mandatory | Identified opportunity |  Total |
 | --------------------------------------------------------- | --------: | ---------------------: | -----: |
@@ -23,6 +25,13 @@ The catalogue contains **21 events: 5 `mandatory` and 16 `identified_opportunity
 | Navigation and user flows                                 |         0 |                      2 |      2 |
 | Backoffice modules (suppliers, incidents, users/profiles) |         0 |                      3 |      3 |
 | **Total**                                                 |     **5** |                 **16** | **21** |
+
+Additional approved events (outside the original 21-event catalogue):
+
+| Event                | Classification · category                            | Allowlisted properties                                                                                                                                                |
+| -------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web_vital_measured` | identified_opportunity · Performance and reliability | `metric` (`CLS`, `FCP`, `INP`, `LCP`, `TTFB`), `value` (non-negative number), `route_family` (static route family), `page` (static page enum). No URL/query/referrer. |
+| `session_expired`    | identified_opportunity · Authentication and access   | `reason`: `token_expired` or `unauthorized_response`. Never credentials/token.                                                                                        |
 
 Every event below has a classification, category, producer/layer, and a Golden Rule. `entity_action` is the canonical event naming convention (`snake_case`).
 

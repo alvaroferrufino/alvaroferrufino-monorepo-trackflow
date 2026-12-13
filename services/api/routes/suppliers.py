@@ -6,14 +6,23 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from tinydb import Query as TinyQuery
 
 from ..database import suppliers_table
-from ..models import RateUpdate, StatusUpdate, Supplier, SupplierCreate
+from ..models import RateUpdate, StatusUpdate, Supplier, SupplierCreate, SupplierUpdate
 from ..auth import get_current_user
+from .telemetry import publish_event
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
 
 
 def _record(doc) -> dict:
-    return {**doc, "id": doc.doc_id}
+    # Supply valid response fields for legacy TinyDB entries without opening a
+    # second TinyDB handle while the list endpoint is reading the table.
+    values = {"service_zone": None, "contact_email": "pendiente@example.invalid",
+              "address": "Pendiente de completar", "phone": "Pendiente de completar", "notes": None}
+    values.update(doc)
+    for key in ("contact_email", "address", "phone"):
+        if not values.get(key):
+            values[key] = "pendiente@example.invalid" if key == "contact_email" else "Pendiente de completar"
+    return {**values, "id": doc.doc_id}
 
 
 def _find(supplier_id: int):
@@ -29,6 +38,17 @@ def create_supplier(payload: SupplierCreate, _current_user: dict = Depends(get_c
     data = payload.model_dump(mode="json")
     data["updated_at"] = datetime.now(timezone.utc).isoformat()
     doc_id = table.insert(data)
+    try:
+        category = payload.categories[0]
+        publish_event("supplier_record_created", {
+            "supplier_id": str(doc_id),
+            "country": payload.country,
+            "category": category if category in {"carrier_last_mile", "carrier_international", "warehouse_supplies", "packaging_materials", "reverse_logistics", "fleet_maintenance", "it_and_wms_software", "cleaning_and_facilities"} else "other",
+            "status": payload.status,
+        })
+    except Exception:
+        # Keep the supplier write independent of optional telemetry delivery.
+        pass
     return _record(table.get(doc_id=doc_id))
 
 
@@ -57,6 +77,17 @@ def update_rate(supplier_id: int, payload: RateUpdate, _current_user: dict = Dep
     _find(supplier_id)
     table.update({"rate_per_shipment": payload.rate_per_shipment, "updated_at": datetime.now(
         timezone.utc).isoformat()}, doc_ids=[supplier_id])
+    return _record(_find(supplier_id))
+
+
+@router.put("/{supplier_id}", response_model=Supplier)
+def update_supplier(supplier_id: int, payload: SupplierUpdate,
+                    _current_user: dict = Depends(get_current_user)):
+    table = suppliers_table()
+    _find(supplier_id)
+    data = payload.model_dump(mode="json")
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    table.update(data, doc_ids=[supplier_id])
     return _record(_find(supplier_id))
 
 

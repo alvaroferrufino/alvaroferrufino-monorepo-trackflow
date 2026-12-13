@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Country(str, Enum):
@@ -36,10 +36,13 @@ class SupplierFields(BaseModel):
     country: Country
     categories: list[str] = Field(min_length=1)
     rate_per_shipment: PositiveRate
-    currency: Currency
+    currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     status: SupplierStatus = SupplierStatus.ACTIVE
     service_zone: str | None = None
-    contact_email: str | None = None
+    contact_email: str = Field(
+        min_length=3, json_schema_extra={"format": "email"})
+    address: str = Field(min_length=1)
+    phone: str = Field(min_length=3)
     notes: str | None = None
 
     @field_validator("categories")
@@ -49,16 +52,13 @@ class SupplierFields(BaseModel):
             raise ValueError("category contains an unsupported value")
         return value
 
-    @model_validator(mode="after")
-    def country_currency_match(self):
-        expected = "USD" if self.country == "USA" else "EUR"
-        if self.currency != expected:
-            raise ValueError(f"currency must be {expected} for {self.country}")
-        return self
-
 
 class SupplierCreate(SupplierFields):
     pass
+
+
+class SupplierUpdate(SupplierFields):
+    """Editable supplier fields; identity and timestamp remain server-owned."""
 
 
 class Supplier(SupplierFields):

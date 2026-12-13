@@ -305,3 +305,16 @@ Se definió un catálogo de telemetría para describir qué señales operativas 
 - **Aprendizaje:** un contrato de telemetría debe definir semántica, privacidad y entrega antes de instrumentar; país de proveedor y ubicación de almacén son dimensiones separadas.
 
 **Nota didáctica:** [plan-diseno-telemetria-trackflow.md](plan-diseno-telemetria-trackflow.md)
+
+---
+
+## Rama `feat/telemetry-event-capture` — feat: telemetry event capture
+
+Se implementó la captura de telemetría en tres pasos: intake FastAPI tipo stub, servicio frontend para formar y entregar eventos, e instrumentación de flujos existentes del backoffice. El contrato contiene 21 eventos base y dos actividades adicionales, pero no todos tienen productores conectados. El endpoint recibe y valida el batch, registra tipos en logs y responde `200`; todavía no persiste ni reenvía los eventos.
+
+- **Problema:** faltaba conectar el contrato de telemetría a una captura usable, sin enviar propiedades arbitrarias ni afirmar que flujos inexistentes emiten eventos.
+- **Construcción:** `POST /telemetry/events` como stub, `window.TrackFlowTelemetry.track()` con Event Envelope, allowlists, lotes de 20 o 10 segundos, reintentos y `sendBeacon`; emisores de login, expiración de sesión, apertura de módulos, vista de inventario, errores globales y `web_vital_measured` (LCP, FCP, CLS, INP, TTFB).
+- **Impacto/resultado:** el contrato define 23 eventos (21 base más `web_vital_measured` y `session_expired`) y la suite de entrega reportó 36 pruebas frontend y 68 backend más 12 subtests aprobados. Los cinco `mandatory` aún no se emiten: órdenes requieren `client_id` estable y publisher backend; umbral, rechazo de edición y discrepancia requieren operaciones reales. El intake no ofrece persistencia ni dashboards; la evidencia manual de Network con HTTP `200` debe adjuntarse al PR y no se da por realizada.
+- **Aprendizaje:** el contrato, el transporte y los productores son capas distintas; una allowlist en el cliente reduce exposición, pero no convierte un stub ni una operación ausente en telemetría productiva.
+
+**Nota didáctica:** [captura-telemetria-frontend-stub-fastapi.md](captura-telemetria-frontend-stub-fastapi.md)

@@ -2,16 +2,27 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const root = "/app";
+const root = process.env.TRACKFLOW_UI_ROOT || "/app";
 const apiOrigin = new URL(process.env.TRACKFLOW_API_ORIGIN || "http://api:8000");
 const mime = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 
 function proxyApi(req, res) {
-  // The browser uses /api/...; FastAPI routes start at / (e.g. /auth/login).
-  const apiPath = req.url.replace(/^\/api(?=\/|\?|$)/, "");
-  const upstream = new URL(apiPath || "/", `${apiOrigin.origin}/`);
+  // Incidents and analysis are mounted under /api in FastAPI. Inventory is
+  // mounted under /inventory, while suppliers and telemetry retain root paths.
+  // Translate frontend /api URLs to the corresponding backend router paths.
+  const pathname = new URL(req.url, "http://localhost").pathname;
+  let upstreamPath = req.url;
+  if (pathname === "/api/analyze" || pathname.startsWith("/api/analyze/")) {
+    upstreamPath = req.url.replace(/^\/api\/analyze(?=\/|\?|$)/, "/api/incidents/analyze");
+  } else if (pathname === "/api/products" || pathname.startsWith("/api/products/")) {
+    upstreamPath = req.url.replace(/^\/api\/products(?=\/|\?|$)/, "/inventory/products");
+  } else if (pathname === "/api/orders" || pathname.startsWith("/api/orders/")) {
+    upstreamPath = req.url.replace(/^\/api\/orders(?=\/|\?|$)/, "/inventory/orders");
+  } else if (!(pathname === "/api/incidents" || pathname.startsWith("/api/incidents/"))) {
+    upstreamPath = req.url.replace(/^\/api(?=\/|\?|$)/, "");
+  }
+  const upstream = new URL(upstreamPath || "/", `${apiOrigin.origin}/`);
   const headers = { ...req.headers, host: upstream.host };
-  delete headers["content-length"];
   const proxyReq = http.request(upstream, { method: req.method, headers }, (proxyRes) => {
     // Log only route and status; never log request bodies, which may contain
     // passwords, reset tokens, or other personal information.
@@ -70,6 +81,10 @@ function createTrackerProxy() {
 if (process.env.TRACKFLOW_PROXY_MODE === "tracker") {
   createTrackerProxy();
 } else {
-  createUiServer("public", 3000);
-  createUiServer("backoffice", 3001);
+  if (process.env.TRACKFLOW_TEST_PORT) {
+    createUiServer("backoffice", Number(process.env.TRACKFLOW_TEST_PORT));
+  } else {
+    createUiServer("public", 3000);
+    createUiServer("backoffice", 3001);
+  }
 }
