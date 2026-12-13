@@ -177,7 +177,7 @@ def test_invalid_role_rejected(client):
 
 @pytest.mark.parametrize("method,path,payload", [
     ("post", "/suppliers", {"name": "Carrier", "country": "USA", "categories": [
-     "carrier_last_mile"], "rate_per_shipment": 5, "currency": "USD", "status": "active"}),
+     "carrier_last_mile"], "rate_per_shipment": 5, "currency": "USD", "status": "active", "contact_email": "c@example.com", "address": "100 Main St", "phone": "+1 555 0100"}),
     ("patch", "/suppliers/1/rate", {"rate_per_shipment": 6}),
     ("patch", "/suppliers/1/status", {"status": "suspended"}),
     ("delete", "/suppliers/1", None),

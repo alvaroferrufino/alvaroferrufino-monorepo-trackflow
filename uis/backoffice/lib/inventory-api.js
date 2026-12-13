@@ -16,8 +16,8 @@
     const apiOrigin = (options.apiOrigin || root.TrackFlowApiConfig.resolveApiOrigin()).replace(/\/$/, "");
     const fetchImpl = options.fetch || root.fetch.bind(root);
     async function request(path, init = {}) {
-      const token = root.TrackFlowAuth.getToken();
       const headers = { ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers || {}) };
+      const token = root.TrackFlowAuth.getToken();
       if (token) headers.Authorization = `Bearer ${token}`;
       let response;
       try { response = await fetchImpl(`${apiOrigin}/api/inventory${path}`, { ...init, headers }); }

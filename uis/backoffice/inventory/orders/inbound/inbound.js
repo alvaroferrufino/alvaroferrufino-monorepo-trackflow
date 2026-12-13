@@ -18,6 +18,15 @@
   const submitButton = document.getElementById("submit-button");
   let products = [];
   let requestedId = null;
+  const formStartedAt = Date.now();
+  let formStep = "form_opened";
+  let orderSubmitted = false;
+  let formInteracted = false;
+  window.addEventListener("pagehide", () => {
+    if (orderSubmitted || !formInteracted) return;
+    const warehouse = warehouseSelect.value === "LA" ? "los_angeles" : warehouseSelect.value === "ZGZ" ? "zaragoza" : null;
+    window.TrackFlowTelemetry?.trackOrderFormAbandonment({ orderType: "inbound", warehouse, step: formStep, startedAt: formStartedAt });
+  });
   function setMessage(text, type = "success") {
     message.textContent = text;
     message.className = `inventory-message ${type}`;
@@ -98,6 +107,8 @@
     status.className = "inventory-message error";
     status.textContent = error.message || "No se pudieron cargar los SKUs. Inténtalo de nuevo.";
   });
+  form.addEventListener("input", () => { formInteracted = true; formStep = "editing"; });
+  form.addEventListener("change", () => { formInteracted = true; formStep = "editing"; });
   articleSelect.addEventListener("change", () => updateVariants(null));
   sizeSelect.addEventListener("change", () => updateVariants(null));
   warehouseSelect.addEventListener("change", refreshSelected);
@@ -123,6 +134,7 @@
     submitButton.textContent = "Registrando…";
     try {
       await api.createInboundOrder({ sku_id: product.id, quantity: amount, reference: reference.value.trim(), warehouse: product.warehouse });
+      orderSubmitted = true;
       form.reset();
       purchaseOrderName.textContent = "No hay archivo adjunto.";
       selectedProduct.textContent = "";

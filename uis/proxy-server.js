@@ -7,11 +7,20 @@ const apiOrigin = new URL(process.env.TRACKFLOW_API_ORIGIN || "http://api:8000")
 const mime = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 
 function proxyApi(req, res) {
-  // The browser uses /api/...; FastAPI routes start at / (e.g. /auth/login).
-  const apiPath = req.url.replace(/^\/api(?=\/|\?|$)/, "");
+  // Match exact registered FastAPI paths: most routers drop /api, while
+  // incident analysis and manager routes keep it.
+  const incidentRoutesKeepApiPrefix = new Set([
+    "/api/incidents",
+    "/api/incidents/summary",
+    "/api/incidents/analyze",
+    "/api/incidents/results/export",
+  ]);
+  const requestUrl = new URL(req.url, "http://localhost");
+  const apiPath = incidentRoutesKeepApiPrefix.has(requestUrl.pathname)
+    ? req.url
+    : req.url.replace(/^\/api(?=\/|\?|$)/, "");
   const upstream = new URL(apiPath || "/", `${apiOrigin.origin}/`);
   const headers = { ...req.headers, host: upstream.host };
-  delete headers["content-length"];
   const proxyReq = http.request(upstream, { method: req.method, headers }, (proxyRes) => {
     // Log only route and status; never log request bodies, which may contain
     // passwords, reset tokens, or other personal information.

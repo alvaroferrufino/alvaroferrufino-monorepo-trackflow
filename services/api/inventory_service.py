@@ -3,8 +3,34 @@
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from .inventory_models import SKU, StockEntry, StockExit
-from .inventory_schemas import SKUCreate, StockEntryCreate, StockExitCreate
+from uuid import uuid4
+
+from .inventory_models import Client, InventoryAudit, SKU, StockEntry, StockExit
+from .inventory_schemas import ClientCreate, InventoryAuditCreate, SKUCreate, StockEntryCreate, StockExitCreate
+
+
+def _publish(event_type: str, properties: dict, user_uuid: str) -> None:
+    """Publish only schema-approved inventory dimensions to the intake logger."""
+    from .routes.telemetry import publish_event
+
+    try:
+        publish_event(event_type, properties, user_uuid)
+    except Exception:
+        # Telemetry must not roll back or misreport a committed inventory action.
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Inventory telemetry publication failed")
+
+
+def _inventory_properties(sku: SKU, quantity: int) -> dict:
+    return {
+        "warehouse": "los_angeles" if sku.warehouse == "LA" else "zaragoza",
+        "client_id": sku.client_id,
+        "product_id": str(sku.id),
+        "product_category": sku.category,
+        "quantity": quantity,
+    }
 
 
 def get_sku_stock(session: Session, sku: SKU) -> int:
@@ -29,11 +55,30 @@ def list_skus(session: Session) -> list[tuple[SKU, int]]:
 
 
 def create_sku(session: Session, payload: SKUCreate) -> SKU:
-    sku = SKU(**payload.model_dump())
+    values = payload.model_dump()
+    values["client_id"] = str(values["client_id"])
+    client = session.get(Client, values["client_id"])
+    if client is None:
+        client = Client(
+            client_id=values["client_id"], name=values["client_name"])
+        session.add(client)
+        session.flush()
+    elif client.name != values["client_name"]:
+        raise ValueError("client_name does not match the registered client_id")
+    sku = SKU(**values)
     session.add(sku)
     session.commit()
     session.refresh(sku)
     return sku
+
+
+def create_client(session: Session, payload: ClientCreate) -> Client:
+    client = Client(client_id=str(payload.client_id),
+                    name=payload.name.strip())
+    session.add(client)
+    session.commit()
+    session.refresh(client)
+    return client
 
 
 def get_sku(session: Session, sku_id: int) -> SKU | None:
@@ -46,10 +91,20 @@ def create_entry(
     sku = session.get(SKU, payload.sku_id)
     if sku is None or sku.warehouse != payload.warehouse:
         return None
+    previous_stock = get_sku_stock(session, sku)
     entry = StockEntry(**payload.model_dump(), user_uuid=user_uuid)
     session.add(entry)
     session.commit()
     session.refresh(entry)
+    _publish("inbound_order_created", {
+        **_inventory_properties(sku, entry.quantity), "order_id": str(entry.id),
+    }, user_uuid)
+    current_stock = get_sku_stock(session, sku)
+    if sku.minimum_stock > 0 and previous_stock >= sku.minimum_stock and current_stock < sku.minimum_stock:
+        _publish("stock_threshold_triggered", {
+            **_inventory_properties(sku, current_stock),
+            "threshold": sku.minimum_stock,
+        }, user_uuid)
     return entry
 
 
@@ -66,7 +121,52 @@ def create_exit(
     session.add(stock_exit)
     session.commit()
     session.refresh(stock_exit)
+    _publish("outbound_order_created", {
+        **_inventory_properties(sku, stock_exit.quantity), "order_id": str(stock_exit.id),
+    }, user_uuid)
+    current_stock = get_sku_stock(session, sku)
+    if sku.minimum_stock > 0 and available >= sku.minimum_stock and current_stock < sku.minimum_stock:
+        _publish("stock_threshold_triggered", {
+            **_inventory_properties(sku, current_stock),
+            "threshold": sku.minimum_stock,
+        }, user_uuid)
     return stock_exit, available, sku
+
+
+def create_inventory_audit(session: Session, payload: InventoryAuditCreate,
+                           user_uuid: str) -> InventoryAudit | None:
+    sku = session.get(SKU, payload.sku_id)
+    if sku is None or sku.warehouse != payload.warehouse:
+        return None
+    system_quantity = get_sku_stock(session, sku)
+    audit = InventoryAudit(
+        audit_id=payload.audit_id, sku_id=sku.id, warehouse=sku.warehouse,
+        counted_quantity=payload.counted_quantity, system_quantity=system_quantity,
+        quantity_delta=payload.counted_quantity - system_quantity,
+    )
+    session.add(audit)
+    session.commit()
+    session.refresh(audit)
+    if audit.quantity_delta:
+        _publish("inventory_discrepancy_detected", {
+            **_inventory_properties(sku, audit.counted_quantity),
+            "system_quantity": audit.system_quantity,
+            "quantity_delta": audit.quantity_delta,
+            "audit_id": audit.audit_id,
+        }, user_uuid)
+    return audit
+
+
+def reject_direct_stock_edit(session: Session, sku_id: int, warehouse: str,
+                             quantity: int, actor_role: str, user_uuid: str) -> bool:
+    sku = session.get(SKU, sku_id)
+    if sku is None or sku.warehouse != warehouse:
+        return False
+    _publish("direct_stock_edit_rejected", {
+        **_inventory_properties(sku, quantity), "actor_role": actor_role,
+        "reason_code": "direct_edit_not_supported",
+    }, user_uuid)
+    return True
 
 
 def list_movements(session: Session) -> list[tuple[str, SKU, StockEntry | StockExit]]:

@@ -872,7 +872,7 @@
           "type": "object",
           "properties": {
             "warehouse": {
-              "$ref": "#/$defs/warehouse"
+              "$ref": "#/$defs/nullableWarehouse"
             },
             "client_id": {
               "$ref": "#/$defs/nullableClientId"

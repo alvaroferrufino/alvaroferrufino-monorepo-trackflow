@@ -6,12 +6,14 @@
       "categories": [
         "carrier_last_mile"
       ],
-      "rate_per_shipment": 7.9,
+      "rate_per_shipment": 11.0,
       "currency": "USD",
       "status": "active",
       "service_zone": "Continental USA",
       "contact_email": "business.solutions@fedex.com",
-      "updated_at": "2026-11-29T08:26:01.353408+00:00"
+      "updated_at": "2026-12-13T15:48:25.279012+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "3": {
       "name": "DHL Express USA",
@@ -26,7 +28,9 @@
       "service_zone": "Continental USA + International",
       "contact_email": "business.us@dhl.com",
       "notes": "Usado para envíos urgentes y exportaciones a Europa.",
-      "updated_at": "2026-11-29T08:26:01.354526+00:00"
+      "updated_at": "2026-12-13T16:12:56.028117+00:00",
+      "address": "Pendiente de completar",
+      "phone": "+1 69696969"
     },
     "4": {
       "name": "OnTrac",
@@ -34,13 +38,15 @@
       "categories": [
         "carrier_last_mile"
       ],
-      "rate_per_shipment": 6.1,
+      "rate_per_shipment": 10.0,
       "currency": "USD",
       "status": "active",
       "service_zone": "West Coast",
       "contact_email": "solutions@ontrac.com",
       "notes": "Carrier regional. Mejor tarifa en la zona de Los Ángeles.",
-      "updated_at": "2026-11-29T08:26:01.355409+00:00"
+      "updated_at": "2026-12-13T15:35:26.300379+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "5": {
       "name": "Laser Ship",
@@ -50,11 +56,13 @@
       ],
       "rate_per_shipment": 5.8,
       "currency": "USD",
-      "status": "suspended",
+      "status": "active",
       "service_zone": "East Coast",
       "contact_email": "business@lasership.com",
       "notes": "Suspendido. Tasa de incidencias superior al 8% en Q3.",
-      "updated_at": "2026-11-29T08:26:01.356082+00:00"
+      "updated_at": "2026-12-13T15:34:49.296383+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "6": {
       "name": "PackSource LA",
@@ -67,7 +75,9 @@
       "status": "active",
       "contact_email": "orders@packsource.com",
       "notes": "Cajas, relleno y precinto para el almacén de Los Ángeles.",
-      "updated_at": "2026-11-29T08:26:01.357034+00:00"
+      "updated_at": "2026-11-29T08:26:01.357034+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "7": {
       "name": "CleanTeam West",
@@ -80,7 +90,9 @@
       "status": "active",
       "contact_email": "accounts@cleanteamwest.com",
       "notes": "Tarifa mensual por servicio de limpieza del almacén de LA.",
-      "updated_at": "2026-11-29T08:26:01.358023+00:00"
+      "updated_at": "2026-11-29T08:26:01.358023+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "8": {
       "name": "MRW España",
@@ -94,7 +106,9 @@
       "service_zone": "Península Ibérica",
       "contact_email": "clientes.empresa@mrw.es",
       "notes": "Carrier principal para entregas en España. Contrato negociado por volumen.",
-      "updated_at": "2026-11-29T08:38:49.269354+00:00"
+      "updated_at": "2026-11-29T08:38:49.269354+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "9": {
       "name": "SEUR",
@@ -107,7 +121,9 @@
       "status": "active",
       "service_zone": "Península Ibérica + Baleares",
       "contact_email": "grandes.cuentas@seur.com",
-      "updated_at": "2026-11-29T08:26:01.361391+00:00"
+      "updated_at": "2026-11-29T08:26:01.361391+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "10": {
       "name": "DHL Express España",
@@ -122,7 +138,9 @@
       "service_zone": "España + Internacional",
       "contact_email": "business.es@dhl.com",
       "notes": "Envíos urgentes y exportaciones desde Zaragoza.",
-      "updated_at": "2026-11-29T08:26:01.363328+00:00"
+      "updated_at": "2026-11-29T08:26:01.363328+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "11": {
       "name": "Nacex",
@@ -136,7 +154,9 @@
       "service_zone": "Aragón y zona norte",
       "contact_email": "empresas@nacex.es",
       "notes": "Carrier regional con buena cobertura en Aragón.",
-      "updated_at": "2026-11-29T08:26:01.364872+00:00"
+      "updated_at": "2026-11-29T08:26:01.364872+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "12": {
       "name": "Logística Inversa Iberia",
@@ -149,7 +169,9 @@
       "status": "active",
       "contact_email": "operaciones@liiberia.es",
       "notes": "Gestión de devoluciones para el almacén de Zaragoza.",
-      "updated_at": "2026-11-29T08:26:01.365928+00:00"
+      "updated_at": "2026-11-29T08:26:01.365928+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "13": {
       "name": "Embalajes Zaragoza S.L.",
@@ -161,7 +183,9 @@
       "currency": "EUR",
       "status": "active",
       "contact_email": "pedidos@embalajeszgz.es",
-      "updated_at": "2026-11-29T08:26:01.367051+00:00"
+      "updated_at": "2026-11-29T08:26:01.367051+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "14": {
       "name": "SAP WM Cloud",
@@ -171,10 +195,12 @@
       ],
       "rate_per_shipment": 2200.0,
       "currency": "USD",
-      "status": "suspended",
+      "status": "active",
       "contact_email": "enterprise@sap.com",
       "notes": "Suspendido. Andrés está evaluando alternativas más ligeras para el almacén de LA.",
-      "updated_at": "2026-11-29T08:26:01.368132+00:00"
+      "updated_at": "2026-12-13T17:14:18.010218+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "15": {
       "name": "ReturnBear",
@@ -188,7 +214,9 @@
       "service_zone": "West Coast",
       "contact_email": "partnerships@returnbear.com",
       "notes": "Gestión de devoluciones para clientes de Los Ángeles.",
-      "updated_at": "2026-11-29T08:26:01.369190+00:00"
+      "updated_at": "2026-11-29T08:26:01.369190+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "16": {
       "name": "Transportes pepe",
@@ -202,7 +230,9 @@
       "service_zone": "California",
       "contact_email": "pepe@transporte.es",
       "notes": null,
-      "updated_at": "2026-11-29T08:41:32.302636+00:00"
+      "updated_at": "2026-11-29T08:41:32.302636+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "17": {
       "name": "Carrier",
@@ -214,9 +244,11 @@
       "currency": "USD",
       "status": "active",
       "service_zone": null,
-      "contact_email": null,
+      "contact_email": "",
       "notes": null,
-      "updated_at": "2026-11-29T13:54:50.690160+00:00"
+      "updated_at": "2026-11-29T13:54:50.690160+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
     },
     "18": {
       "name": "Carrier",
@@ -228,9 +260,43 @@
       "currency": "USD",
       "status": "active",
       "service_zone": null,
-      "contact_email": null,
+      "contact_email": "",
       "notes": null,
-      "updated_at": "2026-11-29T13:57:14.622322+00:00"
+      "updated_at": "2026-11-29T13:57:14.622322+00:00",
+      "address": "Pendiente de completar",
+      "phone": "Pendiente de completar"
+    },
+    "19": {
+      "name": "Pepe transporte",
+      "country": "Spain",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 11.0,
+      "currency": "EUR",
+      "status": "suspended",
+      "service_zone": "Madrid",
+      "contact_email": "pepe@transporte.es",
+      "address": "Calle pepito 65",
+      "phone": "+34 6971523698",
+      "notes": null,
+      "updated_at": "2026-12-13T15:51:06.983203+00:00"
+    },
+    "20": {
+      "name": "juan transporte",
+      "country": "USA",
+      "categories": [
+        "carrier_last_mile"
+      ],
+      "rate_per_shipment": 11.0,
+      "currency": "AMD",
+      "status": "active",
+      "service_zone": "Madrid",
+      "contact_email": "juan@email.com",
+      "address": "Calle juan 35",
+      "phone": "+1 7989698563",
+      "notes": null,
+      "updated_at": "2026-12-13T15:58:38.509202+00:00"
     }
   }
 }

@@ -6,6 +6,9 @@
   const MAX_RETRIES = 3;
   const SCHEMA_VERSION = "1.0";
   const RETRY_BASE_MS = 250;
+  const PERSISTENCE_KEY = "trackflow.telemetry.pending.v1";
+  const PERSISTENCE_TTL_MS = 24 * 60 * 60 * 1000;
+  const PERSISTENCE_MAX_EVENTS = 100;
   // Keep this producer-side allowlist synchronized with docs/telemetry/event-schemas.json.
   const PROPERTY_ALLOWLISTS = {
     inbound_order_created: ["warehouse", "client_id", "product_id", "product_category", "quantity", "order_id", "actor_role"],
@@ -37,6 +40,52 @@
   let sessionId = null;
   let sessionUserId = null;
   let inFlight = false;
+
+  function restorePending() {
+    try {
+      const stored = root.sessionStorage?.getItem(PERSISTENCE_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return;
+      const now = Date.now();
+      for (const item of parsed.slice(-PERSISTENCE_MAX_EVENTS)) {
+        if (!item || typeof item.savedAt !== "number" || now - item.savedAt > PERSISTENCE_TTL_MS) continue;
+        const event = item.event;
+        if (!event || !Object.prototype.hasOwnProperty.call(PROPERTY_ALLOWLISTS, event.event_type)) continue;
+        if (!event.properties || typeof event.properties !== "object" || Array.isArray(event.properties)) continue;
+        const allowed = new Set(PROPERTY_ALLOWLISTS[event.event_type]);
+        event.properties = Object.fromEntries(Object.entries(event.properties).filter(([key]) => allowed.has(key)));
+        queue.push(event);
+      }
+    } catch { /* Storage may be unavailable, disabled, or corrupt. */ }
+  }
+
+  function persistPending(events) {
+    try {
+      if (!root.sessionStorage) return;
+      const existing = JSON.parse(root.sessionStorage.getItem(PERSISTENCE_KEY) || "[]");
+      const retained = Array.isArray(existing) ? existing.filter((item) =>
+        item && typeof item.savedAt === "number" && Date.now() - item.savedAt <= PERSISTENCE_TTL_MS
+      ) : [];
+      const knownIds = new Set(retained.map((item) => item.event?.eventId));
+      const additions = events.filter((event) => !knownIds.has(event.eventId))
+        .map((event) => ({ savedAt: Date.now(), event }));
+      root.sessionStorage.setItem(PERSISTENCE_KEY,
+        JSON.stringify([...retained, ...additions].slice(-PERSISTENCE_MAX_EVENTS)));
+    } catch { /* Quota/privacy mode: delivery remains best-effort. */ }
+  }
+
+  function removePersisted(events) {
+    try {
+      if (!root.sessionStorage) return;
+      const ids = new Set(events.map((event) => event.eventId));
+      const existing = JSON.parse(root.sessionStorage.getItem(PERSISTENCE_KEY) || "[]");
+      if (!Array.isArray(existing)) return;
+      const remaining = existing.filter((item) => !ids.has(item?.event?.eventId));
+      if (remaining.length) root.sessionStorage.setItem(PERSISTENCE_KEY, JSON.stringify(remaining));
+      else root.sessionStorage.removeItem(PERSISTENCE_KEY);
+    } catch { /* Storage is optional. */ }
+  }
 
   function uuid() {
     if (root.crypto?.randomUUID) return root.crypto.randomUUID();
@@ -116,9 +165,13 @@
     }
     try {
       for (let attempt = 1; attempt <= MAX_RETRIES + 1; attempt += 1) {
-        if (await postBatch(batch)) return;
+        if (await postBatch(batch)) {
+          removePersisted(batch);
+          return;
+        }
         if (attempt <= MAX_RETRIES) await wait(retryDelay(attempt));
       }
+      persistPending(batch);
     } finally {
       inFlight = false;
       if (queue.length >= BATCH_SIZE) void flushWithRetry();
@@ -131,12 +184,14 @@
     const url = endpoint();
     if (!url) return;
     const batch = queue.splice(0, queue.length);
+    persistPending(batch);
     if (timer !== null) {
       root.clearTimeout(timer);
       timer = null;
     }
     const body = new Blob([JSON.stringify({ events: batch })], { type: "application/json" });
     if (!root.navigator.sendBeacon(url, body)) queue.unshift(...batch);
+    else persistPending(batch);
   }
 
   function onVisibilityChange() {
@@ -176,6 +231,20 @@
     else scheduleFlush();
   }
 
+   function trackOrderFormAbandonment({ orderType, warehouse, step, startedAt }) {
+     if (!['inbound', 'outbound'].includes(orderType)) return;
+     const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+     const elapsedBucket = elapsed <= 10 ? '0_10' : elapsed <= 30 ? '11_30' : elapsed <= 60 ? '31_60' : '61_plus';
+     track('inventory_order_form_abandoned', {
+       order_type: orderType,
+       warehouse: ['los_angeles', 'zaragoza'].includes(warehouse) ? warehouse : null,
+       step: ['form_opened', 'editing', 'review'].includes(step) ? step : 'form_opened',
+       elapsed_seconds_bucket: elapsedBucket,
+     });
+   }
+
+  restorePending();
+  if (queue.length > 0) scheduleFlush();
   if (root.document?.addEventListener) {
     root.document.addEventListener("visibilitychange", onVisibilityChange);
     root.addEventListener?.("pagehide", flushWithBeacon);
@@ -239,6 +308,7 @@
   }
 
   const service = { track };
+   service.trackOrderFormAbandonment = trackOrderFormAbandonment;
   if (typeof module !== "undefined" && module.exports) module.exports = service;
   root.TrackFlowTelemetry = service;
 })(typeof window !== "undefined" ? window : globalThis);

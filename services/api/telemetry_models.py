@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlmodel import Field as SQLField, SQLModel
 
 
 class TelemetryEvent(BaseModel):
@@ -27,3 +28,19 @@ class TelemetryEvent(BaseModel):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("timestamp must include a timezone")
         return value.astimezone(timezone.utc)
+
+
+class TelemetryOutbox(SQLModel, table=True):
+    """Durable telemetry event queue; payload contains only validated envelopes."""
+
+    event_id: str = SQLField(primary_key=True)
+    event_type: str = SQLField(index=True)
+    payload_json: str
+    delivery_status: str = SQLField(default="pending", index=True)
+    attempts: int = 0
+    last_error: str | None = None
+    next_attempt_at: datetime | None = SQLField(
+        default_factory=lambda: datetime.now(timezone.utc), index=True)
+    created_at: datetime = SQLField(
+        default_factory=lambda: datetime.now(timezone.utc))
+    delivered_at: datetime | None = None

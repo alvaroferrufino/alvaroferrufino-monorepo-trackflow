@@ -31,7 +31,9 @@ class UserUpdate(BaseModel):
 
 class UserPublic(BaseModel):
     id: int
-    email: EmailStr
+    # Existing local fixtures may use reserved domains such as .local.
+    # Login/registration still validate new addresses via EmailStr.
+    email: str
     is_active: bool
     role: UserRole
     created_at: datetime
@@ -90,6 +92,6 @@ class MessageResponse(BaseModel):
 
 
 class AuthMeResponse(BaseModel):
-    email: EmailStr
+    email: str
     role: UserRole
     profile: ProfilePublic

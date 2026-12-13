@@ -15,10 +15,12 @@ dependencies = [
     "sqlmodel>=0.0.49",
     "psycopg2-binary>=2.9.13",
     "psycopg[binary]>=3.3.9",
+    "jsonschema>=4.23,<5",
 ]
 
 [project.scripts]
 seed = "services.api.seed:seed"
+telemetry-outbox-worker = "services.api.telemetry_worker:main"
 
 [tool.uv]
 package = true
