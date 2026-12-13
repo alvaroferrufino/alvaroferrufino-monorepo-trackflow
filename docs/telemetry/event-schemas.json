@@ -1,0 +1,2299 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://trackflow.example/schemas/telemetry/event-schemas.json",
+  "title": "TrackFlow Telemetry Event Schemas",
+  "description": "Draft-07 schemas for the 21 events in telemetry-plan.md. Properties are closed allowlists. Apply PII exclusion before enqueueing; delivery and classification metadata are descriptive governance annotations.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/inbound_order_created"
+    },
+    {
+      "$ref": "#/$defs/outbound_order_created"
+    },
+    {
+      "$ref": "#/$defs/stock_threshold_triggered"
+    },
+    {
+      "$ref": "#/$defs/direct_stock_edit_rejected"
+    },
+    {
+      "$ref": "#/$defs/inventory_discrepancy_detected"
+    },
+    {
+      "$ref": "#/$defs/inventory_list_viewed"
+    },
+    {
+      "$ref": "#/$defs/product_sku_lookup_performed"
+    },
+    {
+      "$ref": "#/$defs/inbound_order_validation_failed"
+    },
+    {
+      "$ref": "#/$defs/outbound_order_validation_failed"
+    },
+    {
+      "$ref": "#/$defs/login_succeeded"
+    },
+    {
+      "$ref": "#/$defs/login_failed"
+    },
+    {
+      "$ref": "#/$defs/access_denied"
+    },
+    {
+      "$ref": "#/$defs/api_request_slow"
+    },
+    {
+      "$ref": "#/$defs/api_request_failed"
+    },
+    {
+      "$ref": "#/$defs/api_validation_rejected"
+    },
+    {
+      "$ref": "#/$defs/backoffice_action_failed"
+    },
+    {
+      "$ref": "#/$defs/backoffice_module_opened"
+    },
+    {
+      "$ref": "#/$defs/inventory_order_form_abandoned"
+    },
+    {
+      "$ref": "#/$defs/supplier_record_created"
+    },
+    {
+      "$ref": "#/$defs/incident_analysis_completed"
+    },
+    {
+      "$ref": "#/$defs/user_profile_updated"
+    }
+  ],
+  "$defs": {
+    "eventEnvelope": {
+      "title": "Standard TrackFlow Event Envelope",
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "description": "Event-specific closed allowlist, defined by the selected event schema."
+        }
+      },
+      "additionalProperties": false
+    },
+    "warehouse": {
+      "type": "string",
+      "enum": [
+        "los_angeles",
+        "zaragoza"
+      ]
+    },
+    "nullableWarehouse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "los_angeles",
+        "zaragoza",
+        null
+      ]
+    },
+    "clientId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableClientId": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ]
+    },
+    "productId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableProductId": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "fashion",
+        "electronics",
+        "cosmetics"
+      ]
+    },
+    "nullableCategory": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "fashion",
+        "electronics",
+        "cosmetics",
+        null
+      ]
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nullableQuantity": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "manager",
+        "user"
+      ]
+    },
+    "nullableRole": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "admin",
+        "manager",
+        "user",
+        null
+      ]
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "enumCode": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "routeFamily": {
+      "type": "string",
+      "enum": [
+        "inventory_products",
+        "inventory_orders",
+        "auth",
+        "users",
+        "profiles",
+        "suppliers",
+        "incidents",
+        "records",
+        "backoffice_other"
+      ]
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+      ]
+    },
+    "module": {
+      "type": "string",
+      "enum": [
+        "inventory",
+        "suppliers",
+        "incidents",
+        "users",
+        "profiles",
+        "records",
+        "auth",
+        "other"
+      ]
+    },
+    "delivery": {
+      "description": "Delivery mode selected in Phase 3 of the telemetry plan.",
+      "enum": [
+        "stream",
+        "batch"
+      ]
+    },
+    "commonEventFields": {
+      "eventId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "sessionId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "schemaVersion": {
+        "type": "string",
+        "pattern": "^[0-9]+\\.[0-9]+$"
+      },
+      "requestId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "inbound_order_created": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "inbound_order_created"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/clientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/productId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/category"
+            },
+            "quantity": {
+              "$ref": "#/$defs/quantity"
+            },
+            "order_id": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "actor_role": {
+              "$ref": "#/$defs/role"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "order_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "mandatory",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "stream",
+      "x-pii": "Exclude supplier contact/person fields, notes, and raw order data; use opaque IDs.",
+      "x-property-allowlist": [
+        "actor_role",
+        "client_id",
+        "order_id",
+        "product_category",
+        "product_id",
+        "quantity",
+        "warehouse"
+      ]
+    },
+    "outbound_order_created": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "outbound_order_created"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/clientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/productId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/category"
+            },
+            "quantity": {
+              "$ref": "#/$defs/quantity"
+            },
+            "order_id": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "actor_role": {
+              "$ref": "#/$defs/role"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "order_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "mandatory",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "stream",
+      "x-pii": "Exclude carrier and all end-recipient/customer identifiers or details, address, and tracking data.",
+      "x-property-allowlist": [
+        "actor_role",
+        "client_id",
+        "order_id",
+        "product_category",
+        "product_id",
+        "quantity",
+        "warehouse"
+      ]
+    },
+    "stock_threshold_triggered": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "stock_threshold_triggered"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/clientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/productId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/category"
+            },
+            "quantity": {
+              "$ref": "#/$defs/quantity"
+            },
+            "threshold": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "threshold_rule_id": {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "threshold"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "mandatory",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "stream",
+      "x-pii": "No names or contact destinations; alert routing is separate.",
+      "x-property-allowlist": [
+        "client_id",
+        "product_category",
+        "product_id",
+        "quantity",
+        "threshold",
+        "threshold_rule_id",
+        "warehouse"
+      ]
+    },
+    "direct_stock_edit_rejected": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "direct_stock_edit_rejected"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/clientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/productId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/category"
+            },
+            "quantity": {
+              "$ref": "#/$defs/quantity"
+            },
+            "actor_role": {
+              "$ref": "#/$defs/role"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "actor_role",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "mandatory",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "stream",
+      "x-pii": "Never emit attempted payload, free-text reason, username, or credentials.",
+      "x-property-allowlist": [
+        "actor_role",
+        "client_id",
+        "product_category",
+        "product_id",
+        "quantity",
+        "reason_code",
+        "warehouse"
+      ]
+    },
+    "inventory_discrepancy_detected": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "inventory_discrepancy_detected"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/clientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/productId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/category"
+            },
+            "quantity": {
+              "$ref": "#/$defs/quantity"
+            },
+            "system_quantity": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "quantity_delta": {
+              "type": "integer"
+            },
+            "audit_id": {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "system_quantity",
+            "quantity_delta",
+            "audit_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "mandatory",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "stream",
+      "x-pii": "Exclude auditor name, notes, and attachments; actor attribution remains in secured audit records.",
+      "x-property-allowlist": [
+        "audit_id",
+        "client_id",
+        "product_category",
+        "product_id",
+        "quantity",
+        "quantity_delta",
+        "system_quantity",
+        "warehouse"
+      ]
+    },
+    "inventory_list_viewed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "inventory_list_viewed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/nullableClientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/nullableProductId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/nullableCategory"
+            },
+            "quantity": {
+              "$ref": "#/$defs/nullableQuantity"
+            },
+            "filter_count": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "result_count_bucket": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1_10",
+                "11_50",
+                "51_plus"
+              ]
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "batch",
+      "x-pii": "No search text, exact SKU typed, or serialized filters; bucket result counts.",
+      "x-property-allowlist": [
+        "client_id",
+        "filter_count",
+        "product_category",
+        "product_id",
+        "quantity",
+        "result_count_bucket",
+        "warehouse"
+      ]
+    },
+    "product_sku_lookup_performed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "product_sku_lookup_performed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/warehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/nullableClientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/nullableProductId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/nullableCategory"
+            },
+            "quantity": {
+              "$ref": "#/$defs/nullableQuantity"
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "found",
+                "not_found"
+              ]
+            },
+            "duration_ms": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "outcome",
+            "duration_ms"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "batch",
+      "x-pii": "Never emit literal searched term; unresolved inputs are discarded.",
+      "x-property-allowlist": [
+        "client_id",
+        "duration_ms",
+        "outcome",
+        "product_category",
+        "product_id",
+        "quantity",
+        "warehouse"
+      ]
+    },
+    "inbound_order_validation_failed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "inbound_order_validation_failed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/nullableWarehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/nullableClientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/nullableProductId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/nullableCategory"
+            },
+            "quantity": {
+              "$ref": "#/$defs/nullableQuantity"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            },
+            "field_group": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "batch",
+      "x-pii": "No field values or request body; controlled reason codes only.",
+      "x-property-allowlist": [
+        "client_id",
+        "field_group",
+        "product_category",
+        "product_id",
+        "quantity",
+        "reason_code",
+        "warehouse"
+      ]
+    },
+    "outbound_order_validation_failed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "outbound_order_validation_failed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "$ref": "#/$defs/nullableWarehouse"
+            },
+            "client_id": {
+              "$ref": "#/$defs/nullableClientId"
+            },
+            "product_id": {
+              "$ref": "#/$defs/nullableProductId"
+            },
+            "product_category": {
+              "$ref": "#/$defs/nullableCategory"
+            },
+            "quantity": {
+              "$ref": "#/$defs/nullableQuantity"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            },
+            "field_group": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "warehouse",
+            "client_id",
+            "product_id",
+            "product_category",
+            "quantity",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Inventory and business operations",
+      "x-delivery": "batch",
+      "x-pii": "Exclude recipient, delivery, carrier, and raw input details.",
+      "x-property-allowlist": [
+        "client_id",
+        "field_group",
+        "product_category",
+        "product_id",
+        "quantity",
+        "reason_code",
+        "warehouse"
+      ]
+    },
+    "login_succeeded": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "login_succeeded"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "actor_role": {
+              "$ref": "#/$defs/role"
+            },
+            "auth_method": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "outcome": {
+              "type": "string",
+              "const": "success"
+            }
+          },
+          "required": [
+            "auth_method",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Authentication and access",
+      "x-delivery": "stream",
+      "x-pii": "No email, username, password, token, IP address, or user-agent.",
+      "x-property-allowlist": [
+        "actor_role",
+        "auth_method",
+        "outcome"
+      ]
+    },
+    "login_failed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "login_failed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "auth_method": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            },
+            "outcome": {
+              "type": "string",
+              "const": "failure"
+            }
+          },
+          "required": [
+            "auth_method",
+            "reason_code",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Authentication and access",
+      "x-delivery": "stream",
+      "x-pii": "No attempted account identifier, credentials, IP, or precise fingerprint.",
+      "x-property-allowlist": [
+        "auth_method",
+        "outcome",
+        "reason_code"
+      ]
+    },
+    "access_denied": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "access_denied"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "route_family": {
+              "$ref": "#/$defs/routeFamily"
+            },
+            "role": {
+              "$ref": "#/$defs/nullableRole"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            }
+          },
+          "required": [
+            "route_family",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Authentication and access",
+      "x-delivery": "stream",
+      "x-pii": "Static route family only; no token or object data.",
+      "x-property-allowlist": [
+        "reason_code",
+        "role",
+        "route_family"
+      ]
+    },
+    "api_request_slow": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "api_request_slow"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "route_family": {
+              "$ref": "#/$defs/routeFamily"
+            },
+            "method": {
+              "$ref": "#/$defs/method"
+            },
+            "status_code": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            "duration_ms": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "threshold_ms": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          },
+          "required": [
+            "route_family",
+            "method",
+            "status_code",
+            "duration_ms",
+            "threshold_ms"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Performance and reliability",
+      "x-delivery": "stream",
+      "x-pii": "Static route template only; strip query, headers, body, IP, and exception text.",
+      "x-property-allowlist": [
+        "duration_ms",
+        "method",
+        "route_family",
+        "status_code",
+        "threshold_ms"
+      ]
+    },
+    "api_request_failed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "api_request_failed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "route_family": {
+              "$ref": "#/$defs/routeFamily"
+            },
+            "method": {
+              "$ref": "#/$defs/method"
+            },
+            "status_code": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 599
+            },
+            "failure_class": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "route_family",
+            "method",
+            "status_code",
+            "failure_class"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Performance and reliability",
+      "x-delivery": "stream",
+      "x-pii": "No traceback, exception message, payload, URL parameters, or raw identity.",
+      "x-property-allowlist": [
+        "failure_class",
+        "method",
+        "route_family",
+        "status_code"
+      ]
+    },
+    "api_validation_rejected": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "api_validation_rejected"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "route_family": {
+              "$ref": "#/$defs/routeFamily"
+            },
+            "method": {
+              "$ref": "#/$defs/method"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            },
+            "field_group": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "route_family",
+            "method",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Errors and validation",
+      "x-delivery": "batch",
+      "x-pii": "Never serialize framework validation detail or submitted values.",
+      "x-property-allowlist": [
+        "field_group",
+        "method",
+        "reason_code",
+        "route_family"
+      ]
+    },
+    "backoffice_action_failed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "backoffice_action_failed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "module": {
+              "$ref": "#/$defs/module"
+            },
+            "action": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "failure_class": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "request_id": {
+              "$ref": "#/$defs/nullableString"
+            }
+          },
+          "required": [
+            "module",
+            "action",
+            "failure_class"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Errors and validation",
+      "x-delivery": "batch",
+      "x-pii": "No displayed error text, form values, DOM text, or raw endpoint URL.",
+      "x-property-allowlist": [
+        "action",
+        "failure_class",
+        "module",
+        "request_id"
+      ]
+    },
+    "backoffice_module_opened": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "backoffice_module_opened"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "module": {
+              "$ref": "#/$defs/module"
+            },
+            "entry_point": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "module"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Navigation and user flows",
+      "x-delivery": "batch",
+      "x-pii": "Static enum values only; no URL, query string, or referrer.",
+      "x-property-allowlist": [
+        "entry_point",
+        "module"
+      ]
+    },
+    "inventory_order_form_abandoned": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "inventory_order_form_abandoned"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "order_type": {
+              "type": "string",
+              "enum": [
+                "inbound",
+                "outbound"
+              ]
+            },
+            "warehouse": {
+              "$ref": "#/$defs/nullableWarehouse"
+            },
+            "step": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "elapsed_seconds_bucket": {
+              "type": "string",
+              "enum": [
+                "0_10",
+                "11_30",
+                "31_60",
+                "61_plus"
+              ]
+            }
+          },
+          "required": [
+            "order_type",
+            "step"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Navigation and user flows",
+      "x-delivery": "batch",
+      "x-pii": "No client/product IDs, field contents, typed values, or recipient details.",
+      "x-property-allowlist": [
+        "elapsed_seconds_bucket",
+        "order_type",
+        "step",
+        "warehouse"
+      ]
+    },
+    "supplier_record_created": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "supplier_record_created"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "supplier_id": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "country": {
+              "type": "string",
+              "enum": [
+                "USA",
+                "Spain"
+              ]
+            },
+            "category": {
+              "$ref": "#/$defs/enumCode"
+            },
+            "status": {
+              "$ref": "#/$defs/enumCode"
+            }
+          },
+          "required": [
+            "supplier_id",
+            "country",
+            "category",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Backoffice modules",
+      "x-delivery": "batch",
+      "x-pii": "No supplier company name, contact details, address, rate notes, or free text.",
+      "x-property-allowlist": [
+        "category",
+        "country",
+        "status",
+        "supplier_id"
+      ]
+    },
+    "incident_analysis_completed": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "incident_analysis_completed"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "analysis_id_hash": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "total_count": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "valid_count": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "invalid_count": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            },
+            "duration_ms": {
+              "$ref": "#/$defs/nonNegativeInteger"
+            }
+          },
+          "required": [
+            "analysis_id_hash",
+            "total_count",
+            "valid_count",
+            "invalid_count",
+            "duration_ms"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Backoffice modules",
+      "x-delivery": "batch",
+      "x-pii": "Never include CSV, filename, rows, error strings, customer data, or raw analysis ID.",
+      "x-property-allowlist": [
+        "analysis_id_hash",
+        "duration_ms",
+        "invalid_count",
+        "total_count",
+        "valid_count"
+      ]
+    },
+    "user_profile_updated": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp; emit UTC."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional pseudonymous session identifier."
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional opaque internal user ID; never email or username."
+        },
+        "event_type": {
+          "type": "string",
+          "const": "user_profile_updated"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional request correlation ID; never a token."
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "user_id_hash": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "field_groups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "contact",
+                  "address",
+                  "preferences"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "actor_role": {
+              "$ref": "#/$defs/role"
+            }
+          },
+          "required": [
+            "user_id_hash",
+            "field_groups"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "x-classification": "identified_opportunity",
+      "x-category": "Backoffice modules",
+      "x-delivery": "batch",
+      "x-pii": "No name, email, phone, address, profile values, or raw user ID in properties.",
+      "x-property-allowlist": [
+        "actor_role",
+        "field_groups",
+        "user_id_hash"
+      ]
+    },
+    "eventSchema": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "timestamp",
+        "event_type",
+        "schemaVersion",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "requestId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "properties": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
