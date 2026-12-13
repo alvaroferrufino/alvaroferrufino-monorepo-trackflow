@@ -13,6 +13,11 @@
   }
   function cell(text) { const td = document.createElement("td"); td.textContent = text ?? "—"; return td; }
   function render(products) {
+    window.TrackFlowTelemetry?.track("inventory_list_viewed", {
+      warehouse: null, client_id: null, product_id: null, product_category: null,
+      quantity: null, filter_count: 0,
+      result_count_bucket: products.length === 0 ? "0" : products.length <= 10 ? "1_10" : products.length <= 50 ? "11_50" : "51_plus",
+    });
     rows.replaceChildren();
     if (!products.length) { status.textContent = "Aún no hay productos registrados."; return; }
     status.textContent = `${products.length} SKU${products.length === 1 ? "" : "s"} cargado${products.length === 1 ? "" : "s"}.`;

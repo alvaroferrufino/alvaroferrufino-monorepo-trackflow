@@ -85,3 +85,35 @@ test("failed batches are retried three times and then discarded", async () => {
   await new Promise((resolve) => setTimeout(resolve, 2000));
   assert.equal(calls, 4);
 });
+
+test("unknown events are dropped and properties are projected to the event allowlist", async () => {
+  let payload;
+  const telemetry = createTelemetry({
+    fetch: async (_url, init) => { payload = JSON.parse(init.body); return { ok: true }; },
+  });
+  telemetry.service.track("not_in_catalogue", { email: "private@example.test" });
+  telemetry.service.track("backoffice_module_opened", {
+    module: "inventory", entry_point: "nav", email: "private@example.test",
+  });
+  telemetry.root.document.visibilityState = "hidden";
+  let beacon;
+  telemetry.root.navigator.sendBeacon = (_url, body) => { beacon = body; return true; };
+  telemetry.documentListeners.visibilitychange();
+  const events = JSON.parse(await beacon.text()).events;
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].properties, { module: "inventory", entry_point: "nav" });
+});
+
+test("session expiry and Web Vitals accept only controlled properties", async () => {
+  let body;
+  const telemetry = createTelemetry({ sendBeacon: (_url, payload) => { body = payload; return true; } });
+  telemetry.service.track("session_expired", { reason: "token_expired", token: "secret" });
+  telemetry.service.track("session_expired", { reason: "password leaked" });
+  telemetry.service.track("web_vital_measured", { metric: "LCP", value: 42, page: "login", route_family: "auth", url: "https://host/?secret=x" });
+  telemetry.root.document.visibilityState = "hidden";
+  telemetry.documentListeners.visibilitychange();
+  const events = JSON.parse(await body.text()).events;
+  assert.equal(events.length, 2);
+  assert.deepEqual(events[0].properties, { reason: "token_expired" });
+  assert.deepEqual(events[1].properties, { metric: "LCP", value: 42, page: "login", route_family: "auth" });
+});

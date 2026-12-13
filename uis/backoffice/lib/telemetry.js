@@ -6,6 +6,32 @@
   const MAX_RETRIES = 3;
   const SCHEMA_VERSION = "1.0";
   const RETRY_BASE_MS = 250;
+  // Keep this producer-side allowlist synchronized with docs/telemetry/event-schemas.json.
+  const PROPERTY_ALLOWLISTS = {
+    inbound_order_created: ["warehouse", "client_id", "product_id", "product_category", "quantity", "order_id", "actor_role"],
+    outbound_order_created: ["warehouse", "client_id", "product_id", "product_category", "quantity", "order_id", "actor_role"],
+    stock_threshold_triggered: ["warehouse", "client_id", "product_id", "product_category", "quantity", "threshold", "threshold_rule_id"],
+    direct_stock_edit_rejected: ["warehouse", "client_id", "product_id", "product_category", "quantity", "actor_role", "reason_code"],
+    inventory_discrepancy_detected: ["warehouse", "client_id", "product_id", "product_category", "quantity", "system_quantity", "quantity_delta", "audit_id"],
+    inventory_list_viewed: ["warehouse", "client_id", "product_id", "product_category", "quantity", "filter_count", "result_count_bucket"],
+    product_sku_lookup_performed: ["warehouse", "client_id", "product_id", "product_category", "quantity", "outcome", "duration_ms"],
+    inbound_order_validation_failed: ["warehouse", "client_id", "product_id", "product_category", "quantity", "reason_code", "field_group"],
+    outbound_order_validation_failed: ["warehouse", "client_id", "product_id", "product_category", "quantity", "reason_code", "field_group"],
+    login_succeeded: ["auth_method", "outcome", "actor_role"],
+    login_failed: ["auth_method", "reason_code", "outcome"],
+    session_expired: ["reason"],
+    access_denied: ["route_family", "reason_code", "role"],
+    api_request_slow: ["route_family", "method", "status_code", "duration_ms", "threshold_ms"],
+    api_request_failed: ["route_family", "method", "status_code", "failure_class"],
+    api_validation_rejected: ["route_family", "method", "reason_code", "field_group"],
+    backoffice_action_failed: ["module", "action", "failure_class", "request_id"],
+    backoffice_module_opened: ["module", "entry_point"],
+    inventory_order_form_abandoned: ["order_type", "step", "warehouse", "elapsed_seconds_bucket"],
+    supplier_record_created: ["supplier_id", "country", "category", "status"],
+    incident_analysis_completed: ["analysis_id_hash", "total_count", "valid_count", "invalid_count", "duration_ms"],
+    user_profile_updated: ["user_id_hash", "field_groups", "actor_role"],
+    web_vital_measured: ["metric", "value", "route_family", "page"],
+  };
   const queue = [];
   let timer = null;
   let sessionId = null;
@@ -118,8 +144,23 @@
   }
 
   function track(eventType, properties) {
-    if (typeof eventType !== "string" || !/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(eventType)) return;
+    if (!Object.prototype.hasOwnProperty.call(PROPERTY_ALLOWLISTS, eventType)) return;
     if (!properties || typeof properties !== "object" || Array.isArray(properties)) return;
+    const allowed = new Set(PROPERTY_ALLOWLISTS[eventType]);
+    const safeProperties = Object.fromEntries(Object.entries(properties).filter(([key]) => allowed.has(key)));
+    if (eventType === "session_expired" && !["token_expired", "unauthorized_response"].includes(safeProperties.reason)) return;
+    if (eventType === "inventory_list_viewed") {
+      safeProperties.warehouse ??= null;
+      safeProperties.client_id ??= null;
+      safeProperties.product_id ??= null;
+      safeProperties.product_category ??= null;
+      safeProperties.quantity ??= null;
+    }
+    if (eventType === "web_vital_measured") {
+      if (!Number.isFinite(safeProperties.value) || safeProperties.value < 0) return;
+      if (!["CLS", "FCP", "INP", "LCP", "TTFB"].includes(safeProperties.metric)) return;
+    }
+    if (eventType === "login_failed" && !["invalid_credentials", "request_failed", "network_error"].includes(safeProperties.reason_code)) return;
     syncSession();
     queue.push({
       eventId: uuid(),
@@ -129,7 +170,7 @@
       event_type: eventType,
       schemaVersion: SCHEMA_VERSION,
       requestId: uuid(),
-      properties: { ...properties },
+      properties: safeProperties,
     });
     if (queue.length >= BATCH_SIZE) void flushWithRetry();
     else scheduleFlush();
@@ -138,6 +179,63 @@
   if (root.document?.addEventListener) {
     root.document.addEventListener("visibilitychange", onVisibilityChange);
     root.addEventListener?.("pagehide", flushWithBeacon);
+  }
+
+  function pageContext() {
+    const path = root.location?.pathname || "";
+    if (path.includes("/inventory/products")) return { page: "inventory_products", route_family: "inventory_products" };
+    if (path.includes("/inventory/orders")) return { page: "inventory_orders", route_family: "inventory_orders" };
+    if (path.endsWith("login.html")) return { page: "login", route_family: "auth" };
+    if (path.endsWith("suppliers.html")) return { page: "suppliers", route_family: "suppliers" };
+    if (path.endsWith("incident-manager.html")) return { page: "incidents", route_family: "incidents" };
+    return { page: "backoffice_home", route_family: "backoffice_other" };
+  }
+
+  if (root.addEventListener) {
+    root.addEventListener("error", () => {
+      const context = pageContext();
+      track("backoffice_action_failed", {
+        module: context.page === "inventory_products" || context.page === "inventory_orders" ? "inventory" : context.page === "login" ? "auth" : context.page === "suppliers" ? "suppliers" : context.page === "incidents" ? "incidents" : "other",
+        action: "uncaught_error", failure_class: "javascript_error", request_id: null,
+      });
+    });
+    root.addEventListener("unhandledrejection", () => {
+      const context = pageContext();
+      track("backoffice_action_failed", {
+        module: context.page === "inventory_products" || context.page === "inventory_orders" ? "inventory" : context.page === "login" ? "auth" : context.page === "suppliers" ? "suppliers" : context.page === "incidents" ? "incidents" : "other",
+        action: "unhandled_rejection", failure_class: "promise_rejection", request_id: null,
+      });
+    });
+  }
+
+  if (root.document?.addEventListener && root.location) {
+    const context = pageContext();
+    const module = context.page === "inventory_products" || context.page === "inventory_orders" ? "inventory" : context.page === "login" ? "auth" : context.page === "suppliers" ? "suppliers" : context.page === "incidents" ? "incidents" : "other";
+    track("backoffice_module_opened", { module, entry_point: "direct_navigation" });
+  }
+
+  if (root.PerformanceObserver && root.location) {
+    const context = pageContext();
+    try {
+      const observer = new root.PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (entry.name === "largest-contentful-paint") track("web_vital_measured", { metric: "LCP", value: entry.startTime, ...context });
+          if (entry.name === "first-contentful-paint") track("web_vital_measured", { metric: "FCP", value: entry.startTime, ...context });
+          if (entry.entryType === "layout-shift" && !entry.hadRecentInput) track("web_vital_measured", { metric: "CLS", value: entry.value, ...context });
+          if (entry.entryType === "event" && entry.duration >= 0) track("web_vital_measured", { metric: "INP", value: entry.duration, ...context });
+        }
+      });
+        try {
+          observer.observe({ type: "largest-contentful-paint", buffered: true });
+          observer.observe({ type: "paint", buffered: true });
+          observer.observe({ type: "layout-shift", buffered: true });
+          observer.observe({ type: "event", buffered: true, durationThreshold: 40 });
+        } catch {
+          // Unsupported entry type: keep observing the remaining metrics.
+        }
+      const navigation = root.performance?.getEntriesByType?.("navigation")?.[0];
+      if (navigation) track("web_vital_measured", { metric: "TTFB", value: navigation.responseStart, ...context });
+    } catch { /* Unsupported performance entry type; do not break the page. */ }
   }
 
   const service = { track };

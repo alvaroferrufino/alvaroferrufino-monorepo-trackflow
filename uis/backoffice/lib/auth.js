@@ -33,6 +33,7 @@
   function guard() {
     const token = getToken();
     if (!isValidToken(token)) {
+      if (token) root.TrackFlowTelemetry?.track("session_expired", { reason: "token_expired" });
       clearToken();
       root.location.replace(loginUrl());
       return false;
