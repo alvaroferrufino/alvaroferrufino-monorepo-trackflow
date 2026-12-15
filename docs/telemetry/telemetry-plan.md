@@ -1,8 +1,8 @@
 # TrackFlow Telemetry Plan
 
-**Status:** Design contract; implementation is partial. Producers must follow the allowlists and privacy rules below.
+**Estado:** Contrato de diseño; la implementación sigue parcial. Los productores deben respetar las allowlists y las reglas de privacidad siguientes.
 
-Implementation note: the current inventory API has no stable client identifier on `SKU` and no configured backend telemetry publisher. Therefore `inbound_order_created` and `outbound_order_created` are not yet emitted; do not substitute a shared placeholder client ID or a no-op hook. Threshold alerts, direct-edit rejection, and physical discrepancy events also remain pending until their corresponding domain workflows exist.
+**Nota de implementación:** `inventory_service.py` sí emite los eventos de inventario implementados —`inbound_order_created`, `outbound_order_created`, `stock_threshold_triggered`, `direct_stock_edit_rejected` e `inventory_discrepancy_detected`— mediante `publish_event`. Este valida cada evento y lo guarda en `TelemetryOutbox` para su entrega y reintentos. Por separado, `POST /telemetry/events` procesa el lote evento por evento y persiste los eventos válidos en `public.telemetry_events` con una sola sentencia de inserción masiva. Los productores internos siguen el flujo de `TelemetryOutbox`; no escriben directamente en `telemetry_events`. Algunos eventos de oportunidad aún pueden carecer de productor, por lo que la implementación no cubre por sí sola el catálogo completo.
 
 ## Executive Summary & TrackFlow Context
 

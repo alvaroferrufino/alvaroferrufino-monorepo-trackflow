@@ -62,3 +62,11 @@ uv run pytest packages/incident_analyzer/tests -v
 ```
 
 AUTH-01 verified with uv run pytest.
+
+## Telemetry event storage
+
+The migration `migrations/20261215_001_create_telemetry_events.sql` creates `public.telemetry_events` with eight columns: `event_id`, `event_type`, `timestamp`, `service`, `schema_version`, `session_id`, `user_id`, and `tags`. `tags` stores only the event-specific properties allowed by `docs/telemetry/event-schemas.json`; database constraints reject unknown event types, missing required keys, and unapproved property keys. The optional `requestId` is not persisted to keep the table at eight columns.
+
+The migrations use `DATABASE_URL` through the Supabase Transaction Pooler. Apply `20261215_001_create_telemetry_events.sql` and `20261215_002_restrict_telemetry_event_writes.sql` in filename order. The follow-up migration removes direct table access from `service_role` so normal writes pass through API validation, and constrains `service` to `trackflow-api`. `anon` and `authenticated` have no table privileges. The configured `postgres` connection can insert and read but has no `UPDATE`, `DELETE`, or `TRUNCATE` grants; the database owner remains an administrative exception.
+
+`POST /telemetry/events` validates each raw item independently, then inserts all valid items into `telemetry_events` in one bulk statement and reports `received`, `stored`, and `rejected` counts. Backend events published through `publish_event` continue to use `TelemetryOutbox` for forwarding and retries.
