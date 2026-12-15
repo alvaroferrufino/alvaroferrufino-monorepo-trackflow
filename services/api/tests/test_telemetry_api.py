@@ -1,22 +1,56 @@
 """Tests for validated and durable telemetry intake."""
 
 import importlib
+import json
 from collections.abc import Generator
 from pathlib import Path
 
 import pytest
+from sqlalchemy import event as sqlalchemy_event, text
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine, select
 
 
 @pytest.fixture
 def telemetry_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("TRACKFLOW_AUTH_DB", str(tmp_path / "auth.json"))
+    monkeypatch.setenv("TRACKFLOW_SUPPLIERS_DB",
+                       str(tmp_path / "suppliers.json"))
+    monkeypatch.setenv(
+        "TRACKFLOW_SECRET_KEY", "test-only-secret-key-that-is-long-enough")
     import services.api.database as database
+    import services.api.auth_database as auth_database
+    import services.api.auth_service as auth_service
+    import services.api.auth as auth
+    import services.api.routes.auth as auth_routes
+    import services.api.routes.users as users_routes
+    import services.api.routes.profiles as profiles_routes
     import services.api.main as main
     from services.api.telemetry_models import TelemetryOutbox
 
     test_engine = create_engine(f"sqlite:///{tmp_path / 'telemetry.db'}")
     SQLModel.metadata.create_all(test_engine)
+    with test_engine.begin() as connection:
+        connection.exec_driver_sql("""
+            CREATE TABLE telemetry_events (
+                event_id TEXT PRIMARY KEY,
+                event_type TEXT NOT NULL,
+                timestamp TEXT NOT NULL,
+                service TEXT NOT NULL DEFAULT 'trackflow-api',
+                schema_version TEXT NOT NULL,
+                session_id TEXT,
+                user_id TEXT,
+                tags TEXT NOT NULL
+            )
+        """)
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "suppliers.json")
+    importlib.reload(auth_database)
+    importlib.reload(auth_service)
+    importlib.reload(auth)
+    importlib.reload(auth_routes)
+    importlib.reload(users_routes)
+    importlib.reload(profiles_routes)
+    main = importlib.reload(main)
     database.engine = test_engine
     main.engine = None
 
@@ -45,7 +79,7 @@ def _event(**overrides):
     return event
 
 
-def test_receive_telemetry_batch_returns_received_count(telemetry_client):
+def test_receive_all_valid_telemetry_events(telemetry_client):
     response = telemetry_client.post(
         "/telemetry/events",
         json={"events": [
@@ -55,7 +89,24 @@ def test_receive_telemetry_batch_returns_received_count(telemetry_client):
     )
 
     assert response.status_code == 200
-    assert response.json() == {"received": 2}
+    assert response.json() == {"received": 2, "stored": 2, "rejected": 0}
+    from services.api import database
+
+    with database.engine.connect() as connection:
+        rows = connection.execute(text("""
+            SELECT event_id, event_type, service, schema_version,
+                   session_id, user_id, tags
+            FROM telemetry_events
+            ORDER BY event_id
+        """)).mappings().all()
+    assert len(rows) == 2
+    assert rows[0]["event_id"] == "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"
+    assert rows[0]["event_type"] == "session_expired"
+    assert rows[0]["service"] == "trackflow-api"
+    assert rows[0]["schema_version"] == "1.0"
+    assert rows[0]["session_id"] is None
+    assert rows[0]["user_id"] is None
+    assert json.loads(rows[0]["tags"]) == {"reason": "token_expired"}
 
 
 def test_products_page_inventory_list_event_accepts_null_dimensions(telemetry_client):
@@ -77,23 +128,102 @@ def test_products_page_inventory_list_event_accepts_null_dimensions(telemetry_cl
         "/telemetry/events", json={"events": [event]})
 
     assert response.status_code == 200
-    assert response.json() == {"received": 1}
+    assert response.json() == {"received": 1, "stored": 1, "rejected": 0}
 
 
 def test_receive_telemetry_batch_accepts_empty_list(telemetry_client):
     response = telemetry_client.post("/telemetry/events", json={"events": []})
 
     assert response.status_code == 200
-    assert response.json() == {"received": 0}
+    assert response.json() == {"received": 0, "stored": 0, "rejected": 0}
 
 
-def test_receive_telemetry_batch_rejects_invalid_event(telemetry_client):
+def test_receive_all_invalid_telemetry_events(telemetry_client):
     response = telemetry_client.post(
         "/telemetry/events",
-        json={"events": [_event(event_type="Invalid Event")]},
+        json={"events": [
+            _event(event_type="Invalid Event"),
+            {"eventId": "not-a-uuid"},
+        ]},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert response.json() == {"received": 2, "stored": 0, "rejected": 2}
+
+
+def test_receive_mixed_telemetry_batch_rejects_only_invalid_items(
+    telemetry_client,
+):
+    response = telemetry_client.post(
+        "/telemetry/events",
+        json={"events": [
+            _event(),
+            _event(
+                eventId="a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12",
+                properties={"reason": "unapproved"},
+            ),
+            None,
+        ]},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"received": 3, "stored": 1, "rejected": 2}
+
+
+def test_invalid_telemetry_property_value_is_rejected_individually(
+    telemetry_client,
+):
+    invalid_event = _event(
+        eventId="a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12",
+        event_type="web_vital_measured",
+        properties={
+            "metric": "FCP",
+            "value": 123.4,
+            "route_family": "inventory_products",
+            "page": "unapproved_page",
+        },
+    )
+
+    response = telemetry_client.post(
+        "/telemetry/events",
+        json={"events": [_event(), invalid_event]},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"received": 2, "stored": 1, "rejected": 1}
+
+
+def test_valid_telemetry_batch_uses_one_bulk_insert(telemetry_client):
+    from services.api import database
+
+    insert_statements = []
+
+    def record_telemetry_insert(
+        connection, cursor, statement, parameters, context, executemany,
+    ):
+        if statement.lstrip().upper().startswith(
+            "INSERT INTO TELEMETRY_EVENTS"
+        ):
+            insert_statements.append(statement)
+
+    sqlalchemy_event.listen(
+        database.engine, "before_cursor_execute", record_telemetry_insert)
+    try:
+        response = telemetry_client.post(
+            "/telemetry/events",
+            json={"events": [
+                _event(),
+                _event(eventId="a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"),
+            ]},
+        )
+    finally:
+        sqlalchemy_event.remove(
+            database.engine, "before_cursor_execute", record_telemetry_insert)
+
+    assert response.status_code == 200
+    assert response.json() == {"received": 2, "stored": 2, "rejected": 0}
+    assert len(insert_statements) == 1
+    assert insert_statements[0].count("), (") == 1
 
 
 def test_telemetry_event_rejects_additional_envelope_fields(telemetry_client):
@@ -101,7 +231,8 @@ def test_telemetry_event_rejects_additional_envelope_fields(telemetry_client):
     response = telemetry_client.post(
         "/telemetry/events", json={"events": [event]})
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert response.json() == {"received": 1, "stored": 0, "rejected": 1}
 
 
 def test_inventory_publisher_rejects_unapproved_fields_and_warehouse():
@@ -124,7 +255,6 @@ def test_inventory_publisher_rejects_unapproved_fields_and_warehouse():
 
 def test_intake_persists_events_and_deduplicates_event_ids(telemetry_client):
     from services.api import database
-    from services.api.telemetry_models import TelemetryOutbox
 
     event = _event(event_type="inbound_order_created", properties={
         "warehouse": "los_angeles", "client_id": "123e4567-e89b-42d3-a456-426614174001",
@@ -135,11 +265,12 @@ def test_intake_persists_events_and_deduplicates_event_ids(telemetry_client):
         "/telemetry/events", json={"events": [event]})
     again = telemetry_client.post(
         "/telemetry/events", json={"events": [event]})
-    with Session(database.engine) as session:
-        rows = session.exec(select(TelemetryOutbox)).all()
-    assert first.json() == {"received": 1}
-    assert again.json() == {"received": 0}
-    assert len(rows) == 1 and rows[0].delivery_status == "pending"
+    with database.engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT event_id FROM telemetry_events")).all()
+    assert first.json() == {"received": 1, "stored": 1, "rejected": 0}
+    assert again.json() == {"received": 1, "stored": 0, "rejected": 0}
+    assert len(rows) == 1
 
 
 def test_outbox_retries_with_backoff_then_dead_letters(telemetry_client, monkeypatch):
@@ -175,7 +306,7 @@ def test_outbox_retries_with_backoff_then_dead_letters(telemetry_client, monkeyp
         assert row.next_attempt_at is None
 
 
-def test_telemetry_endpoint_environment_forwards_pending_event(telemetry_client, monkeypatch):
+def test_backend_publisher_forwards_pending_event(telemetry_client, monkeypatch):
     from services.api.routes import telemetry
 
     calls = []
@@ -185,11 +316,9 @@ def test_telemetry_endpoint_environment_forwards_pending_event(telemetry_client,
                         calls.append((url, kwargs)) or type("Response", (), {
                             "raise_for_status": lambda self: None,
                         })())
-    event = _event()
-    response = telemetry_client.post(
-        "/telemetry/events", json={"events": [event]})
+    telemetry._store_event(telemetry.TelemetryEvent(**_event()))
+    telemetry._deliver_pending()
 
-    assert response.status_code == 200
     assert calls[0][0] == "https://sink.example/events"
 
 

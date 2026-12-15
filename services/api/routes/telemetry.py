@@ -8,12 +8,16 @@ import hmac
 import os
 from pathlib import Path
 from threading import Lock
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 from jsonschema import Draft7Validator, FormatChecker
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 from .. import database
@@ -302,36 +306,119 @@ def retry_dead_letters(payload: DeadLetterRetryRequest,
 
 
 class TelemetryEventBatch(BaseModel):
-    """A batch of validated events submitted to the telemetry intake."""
+    """A batch of raw events submitted to the telemetry intake."""
 
-    events: list[TelemetryEvent]
+    events: list[Any]
 
     model_config = ConfigDict(extra="forbid")
-
-    @field_validator("events")
-    @classmethod
-    def validate_properties_allowlists(cls, events):
-        for event in events:
-            _validate_event_properties(event.event_type, event.properties)
-        return events
 
 
 class TelemetryEventBatchResponse(BaseModel):
     received: int
+    stored: int
+    rejected: int
+
+
+def _bulk_insert_telemetry_events(
+    events: list[TelemetryEvent], engine: Engine
+) -> int:
+    if not events:
+        return 0
+
+    dialect = engine.dialect.name
+    if dialect == "postgresql":
+        table_name = "public.telemetry_events"
+        event_id_cast = "CAST(:event_id_{index} AS UUID)"
+        timestamp_cast = "CAST(:timestamp_{index} AS TIMESTAMPTZ)"
+        tags_cast = "CAST(:tags_{index} AS JSONB)"
+    elif dialect == "sqlite":
+        table_name = "telemetry_events"
+        event_id_cast = ":event_id_{index}"
+        timestamp_cast = ":timestamp_{index}"
+        tags_cast = ":tags_{index}"
+    else:
+        raise RuntimeError("Telemetry event storage requires PostgreSQL")
+
+    values: list[str] = []
+    parameters: dict[str, str | None] = {}
+    for index, event in enumerate(events):
+        event_id_parameter = f"event_id_{index}"
+        timestamp_parameter = f"timestamp_{index}"
+        tags_parameter = f"tags_{index}"
+        values.append(
+            "("
+            f"{event_id_cast.format(index=index)}, "
+            f":event_type_{index}, "
+            f"{timestamp_cast.format(index=index)}, "
+            f":service_{index}, "
+            f":schema_version_{index}, "
+            f":session_id_{index}, "
+            f":user_id_{index}, "
+            f"{tags_cast.format(index=index)}"
+            ")"
+        )
+        parameters.update({
+            event_id_parameter: str(event.eventId),
+            f"event_type_{index}": event.event_type,
+            timestamp_parameter: event.timestamp.isoformat(),
+            f"service_{index}": "trackflow-api",
+            f"schema_version_{index}": event.schemaVersion,
+            f"session_id_{index}": event.sessionId,
+            f"user_id_{index}": event.userId,
+            tags_parameter: json.dumps(
+                event.properties, separators=(",", ":"), ensure_ascii=False),
+        })
+
+    statement = text(
+        "INSERT INTO "
+        f"{table_name} "
+        "(event_id, event_type, timestamp, service, schema_version, "
+        "session_id, user_id, tags) VALUES "
+        f"{', '.join(values)} ON CONFLICT (event_id) DO NOTHING"
+    )
+    with Session(engine) as session:
+        result = session.execute(statement, parameters)
+        session.commit()
+        return max(result.rowcount or 0, 0)
 
 
 @router.post("/telemetry/events", response_model=TelemetryEventBatchResponse)
 def receive_telemetry_events(batch: TelemetryEventBatch) -> dict[str, int]:
-    if database.engine is None:
-        raise HTTPException(
-            status_code=503, detail="Telemetry storage unavailable")
-    received = 0
-    try:
-        for event in batch.events:
-            received += int(_store_event(event))
-    except Exception:
-        logger.warning("Failed to persist telemetry batch")
-        raise HTTPException(
-            status_code=503, detail="Telemetry persistence failed")
-    _deliver_pending()
-    return {"received": received}
+    received = len(batch.events)
+    rejected = 0
+    valid_events: list[TelemetryEvent] = []
+    for item in batch.events:
+        try:
+            event = TelemetryEvent.model_validate(item)
+        except ValidationError:
+            rejected += 1
+            continue
+        try:
+            _validate_event_properties(event.event_type, event.properties)
+        except (TypeError, ValueError):
+            rejected += 1
+            continue
+        valid_events.append(event)
+
+    stored = 0
+    if valid_events:
+        engine = database.engine
+        if engine is None:
+            raise HTTPException(
+                status_code=503, detail="Telemetry storage unavailable")
+        try:
+            stored = _bulk_insert_telemetry_events(valid_events, engine)
+        except SQLAlchemyError:
+            logger.warning("Failed to persist telemetry batch")
+            raise HTTPException(
+                status_code=503, detail="Telemetry persistence failed")
+        except RuntimeError as error:
+            logger.error("Telemetry storage is not using a supported database")
+            raise HTTPException(
+                status_code=503, detail="Telemetry storage unavailable") from error
+
+    return {
+        "received": received,
+        "stored": stored,
+        "rejected": rejected,
+    }
