@@ -308,13 +308,26 @@ Se definió un catálogo de telemetría para describir qué señales operativas 
 
 ---
 
-## Rama `feat/telemetry-event-capture` — feat: telemetry event capture
+## Rama `feat/telemetry-event-capture` — Captura de eventos de telemetría
 
-Se implementó la captura de telemetría en tres pasos: intake FastAPI tipo stub, servicio frontend para formar y entregar eventos, e instrumentación de flujos existentes del backoffice. El contrato contiene 21 eventos base y dos actividades adicionales, pero no todos tienen productores conectados. El endpoint recibe y valida el batch, registra tipos en logs y responde `200`; todavía no persiste ni reenvía los eventos.
+Se conectó el diseño de telemetría con productores de interfaz e inventario, un servicio JavaScript para formar y agrupar eventos, y un intake FastAPI que valida y persiste en un outbox SQL. El contrato define 23 tipos (21 base más `web_vital_measured` y `session_expired`); el catálogo no implica que todos tengan productor.
 
-- **Problema:** faltaba conectar el contrato de telemetría a una captura usable, sin enviar propiedades arbitrarias ni afirmar que flujos inexistentes emiten eventos.
-- **Construcción:** `POST /telemetry/events` como stub, `window.TrackFlowTelemetry.track()` con Event Envelope, allowlists, lotes de 20 o 10 segundos, reintentos y `sendBeacon`; emisores de login, expiración de sesión, apertura de módulos, vista de inventario, errores globales y `web_vital_measured` (LCP, FCP, CLS, INP, TTFB).
-- **Impacto/resultado:** el contrato define 23 eventos (21 base más `web_vital_measured` y `session_expired`) y la suite de entrega reportó 36 pruebas frontend y 68 backend más 12 subtests aprobados. Los cinco `mandatory` aún no se emiten: órdenes requieren `client_id` estable y publisher backend; umbral, rechazo de edición y discrepancia requieren operaciones reales. El intake no ofrece persistencia ni dashboards; la evidencia manual de Network con HTTP `200` debe adjuntarse al PR y no se da por realizada.
-- **Aprendizaje:** el contrato, el transporte y los productores son capas distintas; una allowlist en el cliente reduce exposición, pero no convierte un stub ni una operación ausente en telemetría productiva.
+- **Problema:** faltaba llevar el contrato a flujos operativos reales sin capturar propiedades arbitrarias ni depender de que el destino analítico estuviera disponible.
+- **Construcción:** `POST /telemetry/events` valida, deduplica por `eventId` y persiste; `TelemetryOutbox` conserva estado de entrega. `window.TrackFlowTelemetry.track()` aplica allowlists, agrupa hasta 20 eventos o 10 segundos, reintenta envíos y usa `sendBeacon` al salir de la página. Un worker separado permite reintentos periódicos del outbox.
+- **Impacto/resultado:** se conectaron los cinco eventos `mandatory` de inventario y productores de login, sesión, navegación, errores, API y Web Vitals. El forwarding externo es opcional; tras 8 intentos fallidos el evento pasa a `dead_letter`. El PR #23 (`6f9afda`) reportó 36 pruebas frontend y 68 backend más 12 subtests aprobados; no acredita dashboards ni entrega garantizada al destino.
+- **Aprendizaje:** el contrato, los productores, la persistencia y el forwarding son capas distintas; outbox y deduplicación permiten reintentar sin presentar el envío best-effort del navegador como entrega durable.
 
-**Nota didáctica:** [captura-telemetria-frontend-stub-fastapi.md](captura-telemetria-frontend-stub-fastapi.md)
+**Nota didáctica:** [feat-telemetry-event-capture.md](feat-telemetry-event-capture.md)
+
+---
+
+## Rama `feat/telemetry-event-storage` — Almacenamiento de eventos de telemetría
+
+Se añadió `public.telemetry_events` en Supabase para guardar una fila por evento recibido por `POST /telemetry/events`. El endpoint valida cada elemento del lote de forma independiente, persiste los válidos en una sola inserción masiva y responde con los contadores `received`, `stored` y `rejected`. La tabla conserva ocho columnas, limita `tags` con allowlists y bloquea modificaciones y borrados para los roles de aplicación.
+
+- **Problema:** el intake anterior guardaba eventos en el outbox para reintentos, pero no ofrecía una tabla dedicada a los lotes HTTP aceptados.
+- **Construcción:** migraciones SQL, tabla con índices B-tree y GIN, RLS forzado, restricción `service = 'trackflow-api'` y permisos append-only. Se mantuvo `TelemetryEvent` y el frontend sin cambios; los publicadores internos siguen usando `TelemetryOutbox`.
+- **Impacto/resultado:** la suite API aprobó 85 pruebas y las pruebas de cliente/proxy 15. Un lote mixto real respondió `{"received":2,"stored":1,"rejected":1}`; se verificó en Supabase que se guardó el válido y no el inválido. No demuestra dashboards ni cambia el flujo interno del outbox.
+- **Aprendizaje:** una allowlist limita los datos aceptados, la validación por elemento aísla errores y una inserción masiva reduce operaciones; RLS y los permisos limitan quién puede actuar sobre la tabla.
+
+**Nota didáctica:** [feat-telemetry-event-storage.md](feat-telemetry-event-storage.md)
