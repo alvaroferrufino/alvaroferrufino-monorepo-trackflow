@@ -357,3 +357,19 @@ Se diseñó `data/pipelines/PIPELINE_DESIGN.md` para el **Weekly Warehouse & Cli
 - **Siguiente paso:** Parte 2, implementar la extracción, transformación, carga y persistencia de ejecuciones; más adelante se podrá añadir la orquestación con Prefect y subflows según el alcance de la Parte 3.
 
 **Nota didáctica:** [feat-hito-23-pipeline-design.md](feat-hito-23-pipeline-design.md)
+
+---
+
+## Hito 24 — Parte 2: Pipeline resiliente de desempeño de negocio (PR #27)
+
+Se implementó el **Weekly Warehouse & Client Performance Report** como flow de Prefect 3. El pipeline lee de forma acotada y de solo lectura cuatro tipos de eventos de `public.telemetry_events`, agrupa por almacén, cliente y semana ISO UTC, y escribe los agregados y la auditoría en el esquema separado `reporting`. La transformación usa caché por hash de entrada con expiración de una hora; el diagnóstico es opcional y no bloquea la carga. La persistencia usa `ON CONFLICT ... DO UPDATE` por `(warehouse, client_id, week_start)`, sin `DELETE` previo por ventana.
+
+- **Alcance:** nueva orquestación y core de extracción/transformación/carga, API de reporting, migración SQL y cobertura de pruebas. `GET /telemetry/report` y el análisis técnico de telemetría quedaron intactos.
+- **Endpoints:** `GET /reporting/weekly-warehouse-client-performance`, `GET /reporting/pipeline-runs/latest` y `POST /reporting/pipeline-runs` (202 Accepted). La ruta POST permite disparar una ejecución manual; requiere considerar sus escrituras en `reporting`.
+- **Migración:** `services/api/migrations/20261216_001_create_business_reporting.sql` crea `reporting.weekly_warehouse_client_performance` y `reporting.pipeline_runs`, con unicidad de agregado, KPIs y metadatos de ejecución.
+- **Validación:** 8/8 pruebas específicas y 103/103 pruebas totales aprobadas en las ejecuciones registradas; también se comprobó HTTP 200 para `/openapi.json` y los dos endpoints GET locales. La API quedó disponible en Swagger UI (`/docs`) para exploración del contrato; la verificación HTTP no ejecutó el POST contra una base real.
+- **Entorno y límites:** `public.telemetry_events` tiene RLS y permisos append-only. No se insertaron ni borraron fixtures en esa fuente; la prueba de idempotencia usa SQLite aislado, no sustituye una integración con PostgreSQL/Supabase real. Las pruebas registraron warnings de deprecación SQLite y un error de logging de Prefect al cerrar su servidor temporal, aunque pytest terminó con código exitoso.
+- **Historial:** PR #27, merge commit `1de24f6`; commit de implementación `9551034`.
+- **Aprendizaje:** separar el origen inmutable del reporting permite recomputar semanas de forma segura; la clave única más upsert hace que un replay actualice los resultados, mientras la auditoría permite explicar cada ejecución.
+
+**Nota didáctica:** [feat-hito-24-business-performance-pipeline.md](feat-hito-24-business-performance-pipeline.md)
