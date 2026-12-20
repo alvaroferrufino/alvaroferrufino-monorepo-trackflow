@@ -331,3 +331,16 @@ Se añadió `public.telemetry_events` en Supabase para guardar una fila por even
 - **Aprendizaje:** una allowlist limita los datos aceptados, la validación por elemento aísla errores y una inserción masiva reduce operaciones; RLS y los permisos limitan quién puede actuar sobre la tabla.
 
 **Nota didáctica:** [feat-telemetry-event-storage.md](feat-telemetry-event-storage.md)
+
+---
+
+## Rama `feat/telemetry-report-endpoint` — Reporte técnico de telemetría
+
+Se añadió un reporte que agrupa eventos guardados por día, tipo técnico y medición Web Vitals; Pandas realiza los resúmenes y FastAPI los entrega con una caché en memoria de 60 segundos. El backoffice muestra las tablas en `/telemetry/`, mediante `/api/telemetry/report`, ruta que el proxy traduce a `/telemetry/report`. Se omitió `auth_failure_rate`: los datos disponibles no permiten distinguir de forma fiable inicios de sesión correctos y fallidos. El alcance es técnico, no de negocio ni de evaluación de personas.
+
+- **Problema:** consultar señales operativas sin revisar manualmente cada evento ni recalcular los mismos agregados en cada solicitud.
+- **Construcción:** pipeline Pandas para eventos por día, tipos técnicos y promedio/muestras de Web Vitals; endpoint con TTL de 60 s; vista del backoffice y ruta compatible con la traducción general de `proxy-server.js`.
+- **Impacto/resultado:** se reportaron 11 pruebas de telemetría aprobadas y HTTP en vivo con 200 `MISS`/`HIT`, 400 para parámetros inválidos y 200 `HIT` a través del proxy; revisión manual aprobada. Commit `79bbed5` enviado a `origin/feat/telemetry-report-endpoint`; al redactar, el PR no se había abierto automáticamente.
+- **Aprendizaje:** una métrica debe reflejar los eventos realmente disponibles; una caché acelera lecturas repetidas, pero puede mostrar datos hasta 60 segundos antiguos y no coordina procesos distintos.
+
+**Nota didáctica:** [feature-telemetry-report-endpoint.md](feature-telemetry-report-endpoint.md)
