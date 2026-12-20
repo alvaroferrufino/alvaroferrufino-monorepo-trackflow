@@ -8,21 +8,24 @@ import hmac
 import os
 from pathlib import Path
 from threading import Lock
+import time
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 from jsonschema import Draft7Validator, FormatChecker
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
+from starlette.concurrency import run_in_threadpool
 
 from .. import database
 from ..auth import require_admin
 from ..telemetry_models import TelemetryEvent, TelemetryOutbox
+from services.telemetry import analysis as telemetry_analysis
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["telemetry"])
@@ -46,6 +49,10 @@ _EVENT_VALIDATORS = {
 MAX_DELIVERY_ATTEMPTS = 8
 MAX_RETRY_DELAY_SECONDS = 3600
 _delivery_lock = Lock()
+_report_cache_lock = Lock()
+_REPORT_CACHE_TTL_SECONDS = 60
+_report_cache: dict[tuple[datetime, datetime],
+                    tuple[float, dict[str, Any]]] = {}
 
 _INVENTORY_FIELDS = {
     "inbound_order_created": {"warehouse", "client_id", "product_id", "product_category", "quantity", "order_id"},
@@ -303,6 +310,78 @@ def retry_dead_letters(payload: DeadLetterRetryRequest,
         session.commit()
     _deliver_pending()
     return {"requeued": len(rows)}
+
+
+def _parse_report_date(value: str | None, parameter: str) -> datetime | None:
+    """Parse an ISO-8601 query date and normalize it to UTC."""
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400, detail=f"{parameter} must be an ISO 8601 datetime"
+        ) from error
+    if parsed.tzinfo is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{parameter} must include a timezone (use UTC)",
+        )
+    return parsed.astimezone(timezone.utc)
+
+
+@router.get("/telemetry/report")
+async def telemetry_report(
+    response: Response,
+    start_date: str | None = Query(default=None),
+    end_date: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Return cached telemetry aggregates for an explicit or default period."""
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    start = _parse_report_date(start_date, "start_date")
+    end = _parse_report_date(end_date, "end_date")
+    start = start if start is not None else now - timedelta(days=7)
+    end = end if end is not None else now
+    if start >= end:
+        raise HTTPException(
+            status_code=400, detail="start_date must be earlier than end_date"
+        )
+
+    cache_key = (start, end)
+    now_monotonic = time.monotonic()
+    with _report_cache_lock:
+        cached = _report_cache.get(cache_key)
+        if cached is not None and now_monotonic - cached[0] < _REPORT_CACHE_TTL_SECONDS:
+            response.headers["X-Telemetry-Cache"] = "HIT"
+            return cached[1]
+
+    try:
+        metrics = await run_in_threadpool(
+            _calculate_telemetry_metrics, start, end)
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503, detail="Telemetry report unavailable") from error
+    result = {
+        "period": {"from": start.isoformat(), "to": end.isoformat()},
+        "metrics": metrics,
+    }
+    with _report_cache_lock:
+        _report_cache[cache_key] = (time.monotonic(), result)
+    response.headers["X-Telemetry-Cache"] = "MISS"
+    return result
+
+
+def _calculate_telemetry_metrics(
+    start: datetime, end: datetime
+) -> dict[str, list[dict[str, Any]]]:
+    """Run synchronous database/Pandas aggregations outside the event loop."""
+    return {
+        "events_per_day": telemetry_analysis.events_per_day(start, end),
+        "technical_events_by_type": telemetry_analysis.technical_events_by_type(start, end),
+        "web_vitals_summary_by_metric": telemetry_analysis.web_vitals_summary_by_metric(start, end),
+    }
 
 
 class TelemetryEventBatch(BaseModel):
