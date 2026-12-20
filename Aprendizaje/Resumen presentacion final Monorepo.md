@@ -344,3 +344,16 @@ Se añadió un reporte que agrupa eventos guardados por día, tipo técnico y me
 - **Aprendizaje:** una métrica debe reflejar los eventos realmente disponibles; una caché acelera lecturas repetidas, pero puede mostrar datos hasta 60 segundos antiguos y no coordina procesos distintos.
 
 **Nota didáctica:** [feature-telemetry-report-endpoint.md](feature-telemetry-report-endpoint.md)
+
+---
+
+## Hito 23 — Parte 1: Diseño del Pipeline de Desempeño de Negocio
+
+Se diseñó `data/pipelines/PIPELINE_DESIGN.md` para el **Weekly Warehouse & Client Performance Report**, un informe semanal por almacén y cliente, preparado para los lunes en UTC y dirigido a Thomas (CEO) y Ana (Head of Warehouse Operations). La frecuencia de stockouts también ofrece una señal temprana útil para Miguel. Es un diseño; no supone que el pipeline esté implementado.
+
+- **Indicadores:** Inbound Volume, Outbound Throughput, Stockout Frequency y Discrepancy Rate.
+- **Eventos fuente:** `inbound_order_created`, `outbound_order_created`, `stock_threshold_triggered` e `inventory_discrepancy_detected`, leídos de `public.telemetry_events` sin modificarla.
+- **Destino y fiabilidad:** resultados en el esquema separado `reporting`, con `upsert` por `(warehouse, client_id, week_start)` para recalcular sin duplicar. El diseño incluye reintentos, checkpoints, auditoría con `run_id` y coordinación entre ejecuciones concurrentes.
+- **Siguiente paso:** Parte 2, implementar la extracción, transformación, carga y persistencia de ejecuciones; más adelante se podrá añadir la orquestación con Prefect y subflows según el alcance de la Parte 3.
+
+**Nota didáctica:** [feat-hito-23-pipeline-design.md](feat-hito-23-pipeline-design.md)
