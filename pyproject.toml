@@ -17,6 +17,7 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "jsonschema>=4.23,<5",
     "pandas>=2.2,<4",
+    "prefect>=3",
 ]
 
 [project.scripts]
